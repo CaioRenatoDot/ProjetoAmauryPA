@@ -38,6 +38,7 @@ resolvidas por decisão explícita, e não por improviso durante a implementaç�
 | D-25 | Imutabilidade por trigger no banco, não por convenção da camada de dados | 00 Art. VII · 02 §3 · 03 §8 · `prisma/migrations/*/migration.sql` |
 | D-26 | A regra do Artigo I cobre o client gerado em `src/generated` | 00 Art. I · CLAUDE.md · `eslint.config.mjs` |
 | D-28 | `REQUIRE_RESOURCE` e `REQUIRE_ACCESSIBILITY` são implícitas, derivadas da Team | 01 §3.4 · 03 §3 · `engine/constraints.ts`, `prisma/seed.ts` |
+| D-29 | Observação empírica: o first-fit é competitivo neste seed | 05 (só registro) · README |
 | D-27 | `NOT_MET` na justificativa: restrição SOFT sacrificada tem onde ser registrada | 00 Art. V · 01 RF-10, RF-11, AC-11 · 03 §3 · `engine/types.ts`, `engine/schema.ts` |
 
 ---
@@ -718,6 +719,65 @@ exigiria cerca de 45 linhas de restrição contra as 12 que o plano §8 especifi
 - `ROOM_RESERVED` tem a mesma forma latente: `room.reservedForSectorId` só age
   porque existe a linha `c-03` no seed. Fica registrado como risco conhecido; esta
   emenda não decide sobre ele.
+
+## D-29 — Observação empírica: a heurística ingênua é competitiva neste seed
+
+Não é decisão de arquitetura, é **medição registrada**. Fica aqui porque a demonstração vai
+precisar dela, e porque um número inconveniente escondido vale menos que um número
+inconveniente explicado.
+
+**O que foi medido.** Sobre os dados de seed, com `K = 5`:
+
+| k | Ordenação | Alocadas | J | P | S | Emite `BLOCKED_BY_SECTOR_SEPARATION`? |
+|---|---|---|---|---|---|---|
+| **0** | **first-fit (ordem de id)** | **72** | **72,14** | 0,333 | 0,400 | não |
+| 1 | padrão da Fase 1 | 72 | 63,60 | 0,000 | 0,000 | sim |
+| 2 | perturbada | 72 | 63,52 | 0,000 | 0,000 | sim |
+| 3 | perturbada | 71 | 62,86 | 0,000 | 0,000 | sim |
+| 4 | perturbada | 72 | 63,15 | 0,000 | 0,000 | sim |
+
+Sobre 50 cenários gerados, o quadro é menos extremo: o first-fit vence em **33/50**, o delta
+médio de `J` do portfólio sobre ele é **+1,57 ponto**, e a trava de dominância dispara em 3.
+
+**Por que o first-fit vence aqui.** A diferença está quase toda em `P` e `S`, não em `A`. As
+cinco construções alocam praticamente as mesmas 72 equipes; o que separa é a satisfação das
+restrições flexíveis. A ordenação da Fase 1 põe as equipes de prioridade 1 primeiro e, ao
+fazê-lo, espalha os pares de proximidade pelo prédio. O first-fit, por percorrer os ids em
+sequência, mantém por acaso os pares próximos — e ganha os pontos de `P` e `S` que a
+heurística “inteligente” perde.
+
+**Tentativa de correção, medida e mantida.** Foi implementado o agrupamento de proximidade
+na ordenação: equipes ligadas por `TEAM_PROXIMITY` passam a ficar consecutivas na fila, para
+que `proximityBonus` — que só age com a parceira já alocada — pudesse ser exercido.
+Verificou-se que o agrupamento **funciona mecanicamente** (os pares saem nas posições 8/9,
+12/13 e 45/46 da fila) e **não melhora o resultado**: `P` caiu de 0,333 para 0,000 e o `J`
+das construções ordenadas caiu de ~71 para ~63.
+
+A causa é de escala, não de ordem: `PROXIMITY` vale no máximo 20 pontos no score local,
+contra até 100 de `FIT`. Uma sala no andar da parceira com encaixe pior perde para uma sala
+apertada em outro andar. Reagrupar a fila deu ao motor a *oportunidade* de aproveitar a
+proximidade; o peso do termo não deixou que ele a aproveitasse — e o rearranjo da fila
+custou os outros acertos que a ordem anterior tinha por acaso.
+
+**O que NÃO foi feito, e por quê.** Não se aumentou o peso de `PROXIMITY` nem se mexeu na
+função objetivo para fazer o portfólio ganhar. Mudar `J` para produzir o resultado desejado
+é maquiar o indicador: `J` é o que define o que “melhor” significa, e ajustá-lo depois de
+ver o placar inverte a ordem das coisas. Mudar os pesos também mudaria `ENGINE_VERSION`
+(D-15) e invalidaria toda comparação anterior.
+
+**Consequências assumidas.**
+
+- O portfólio **não é** um otimizador que supera a alocação manual neste seed. Ele é a
+  **garantia de não regressão** (D-22): o resultado entregue nunca é pior que o first-fit,
+  em `J` nem em equipes alocadas. Esse é o valor que ele entrega hoje, e é um valor real.
+- `BLOCKED_BY_SECTOR_SEPARATION` é produzido por 4 das 5 construções, mas **não pela
+  vencedora**. O código está correto e coberto por teste determinístico em
+  `tests/engine/diagnose.test.ts`; o roteiro de demonstração não vai exibi-lo. **O README
+  precisa dizer exatamente isso** — que o motivo está comprovado por teste e não pela
+  execução do seed.
+- O caminho para o portfólio passar a vencer é o score local enxergar `P` e `S` de forma
+  global, e não a ordenação. Fica registrado como trabalho futuro, fora do prazo desta
+  semana.
 
 ---
 

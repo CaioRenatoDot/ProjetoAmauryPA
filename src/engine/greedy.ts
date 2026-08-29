@@ -169,8 +169,9 @@ export function staticFeasibility(
 export function orderTeams(
   teams: readonly Team[],
   viabilidade: ReadonlyMap<string, StaticFeasibility>,
+  proximityPartners?: ReadonlyMap<string, readonly string[]>,
 ): Team[] {
-  return [...teams].sort((a, b) => {
+  const base = [...teams].sort((a, b) => {
     if (a.priority !== b.priority) return a.priority - b.priority;
     const ca = viabilidade.get(a.id)?.candidates.length ?? 0;
     const cb = viabilidade.get(b.id)?.candidates.length ?? 0;
@@ -178,6 +179,63 @@ export function orderTeams(
     if (a.size !== b.size) return b.size - a.size;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
+  return agruparPorProximidade(base, proximityPartners);
+}
+
+/**
+ * Reagrupa as equipes ligadas por `TEAM_PROXIMITY` para ficarem CONSECUTIVAS na
+ * fila, preservando a ordem base entre os grupos e dentro de cada grupo.
+ *
+ * Motivo empírico: `proximityBonus` só pode agir quando a parceira JÁ está
+ * alocada (D-08). Com as duas separadas na fila por dezenas de equipes, a
+ * primeira decide às cegas e a segunda encontra o andar tomado — o bônus existia
+ * no score e nunca era exercido. A medição sobre o seed mostrou `P = 0,333`
+ * contra `P = 0,667` do first-fit, que por acaso mantinha os pares próximos na
+ * ordem de cadastro.
+ *
+ * É ajuste de heurística de ORDENAÇÃO, não da função objetivo: `J` continua
+ * idêntico, e o que muda é a chance de o motor encontrar soluções melhores.
+ *
+ * Determinismo: os grupos são componentes conexas do grafo de proximidade,
+ * percorridas na ordem base, e a ordem base já termina em desempate por `id`
+ * (Artigo II).
+ */
+function agruparPorProximidade(
+  base: readonly Team[],
+  partners?: ReadonlyMap<string, readonly string[]>,
+): Team[] {
+  if (partners === undefined || partners.size === 0) return [...base];
+
+  const presentes = new Set(base.map((t) => t.id));
+  const emitidas = new Set<string>();
+  const saida: Team[] = [];
+
+  for (const semente of base) {
+    if (emitidas.has(semente.id)) continue;
+
+    // Componente conexa: proximidade é transitiva na prática. Se A–B e B–C,
+    // manter os três juntos dá ao motor a chance de acomodar a cadeia inteira.
+    const componente = new Set<string>([semente.id]);
+    const fila: string[] = [semente.id];
+    while (fila.length > 0) {
+      const atual = fila.shift();
+      if (atual === undefined) break;
+      for (const parceira of partners.get(atual) ?? []) {
+        if (!componente.has(parceira) && presentes.has(parceira)) {
+          componente.add(parceira);
+          fila.push(parceira);
+        }
+      }
+    }
+
+    for (const t of base) {
+      if (componente.has(t.id) && !emitidas.has(t.id)) {
+        emitidas.add(t.id);
+        saida.push(t);
+      }
+    }
+  }
+  return saida;
 }
 
 // ---------------------------------------------------------------------------
@@ -330,7 +388,7 @@ export function greedyConstruct(
   const viabilidade = new Map<string, StaticFeasibility>();
   for (const team of pendentes) viabilidade.set(team.id, staticFeasibility(team, input, state));
 
-  const ordem = options.order ?? orderTeams(pendentes, viabilidade);
+  const ordem = options.order ?? orderTeams(pendentes, viabilidade, ctx.proximityPartners);
 
   // --- Fase 2 --------------------------------------------------------------
   for (const team of ordem) {

@@ -53,10 +53,36 @@ function estadoFinal(
   };
 }
 
+/**
+ * Ordena tudo por `id` ascendente antes de qualquer decisão.
+ *
+ * Sem isto, a saída depende da ORDEM DO ARRAY de entrada, não só do seu conteúdo:
+ * a construção `k = 0` é o first-fit, que percorre as equipes na ordem em que
+ * chegam (RF-09), e quando ela vence o portfólio essa dependência vaza para o
+ * resultado final. MR-03 detectou exatamente isso — `A` saltando de 0,44 para
+ * 0,56 só por inverter os arrays de entrada.
+ *
+ * "Ordem de cadastro" passa a significar **ordem de `id` ascendente**, que é o
+ * que os ids sequenciais do seed já expressam. O ganho é que `allocate()` vira
+ * função do CONJUNTO de entrada e não da sequência — que é o que o Artigo II
+ * pretende, e o que torna o `inputHash` da auditoria comparável de verdade.
+ */
+function normalizar(input: AllocationInput): AllocationInput {
+  const porId = <T extends { id: string }>(itens: readonly T[]): T[] =>
+    [...itens].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return {
+    rooms: porId(input.rooms),
+    sectors: porId(input.sectors),
+    teams: porId(input.teams),
+    constraints: porId(input.constraints),
+  };
+}
+
 export const allocate: Allocate = (
-  input: AllocationInput,
+  entrada: AllocationInput,
   params: EngineParams,
 ): AllocationResult => {
+  const input = normalizar(entrada);
   const portfolio = runPortfolio(input, params);
   const { construction } = portfolio.winner;
   const state = estadoFinal(input, construction.assignments);

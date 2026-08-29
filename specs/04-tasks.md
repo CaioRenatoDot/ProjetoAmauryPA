@@ -102,19 +102,19 @@ novos de slot exclusivo; `allocate()` roda sobre o seed e produz resultado váli
 
 > Esta fase é o coração do desafio. Não a comprima.
 
-- [ ] **T-020** ⛔ `arbitraryScenario()` — gerador fast-check de cenários realistas, e o
+- [x] **T-020** ⛔ `arbitraryScenario()` — gerador fast-check de cenários realistas, e o
   **corpus fixo de 30 cenários** (seed e `numRuns` fixos) usado pelos metamórficos (D-04).
-- [ ] **T-021** ⛔ `invariants.test.ts` — INV-01 a INV-11 sobre 200 cenários.
+- [x] **T-021** ⛔ `invariants.test.ts` — INV-01 a INV-11 sobre 200 cenários.
   - [x] Remover `--passWithNoTests` do script `test:unit` — feito em T-010/T-011, quando
     `tests/engine/schema.test.ts` passou a existir.
-- [ ] **T-022** ⛔ `metamorphic.test.ts` — MR-01 a MR-07 sobre o corpus fixo, com as
+- [x] **T-022** ⛔ `metamorphic.test.ts` — MR-01 a MR-07 sobre o corpus fixo, com as
   assertivas estatísticas (limiar 90%, ε versionado) e impressão da taxa de conformidade.
-- [ ] **T-023** ⛔ `baseline-comparison.test.ts` — 50 cenários, AC-05, delta médio de `J`,
+- [x] **T-023** ⛔ `baseline-comparison.test.ts` — 50 cenários, AC-05, delta médio de `J`,
   distribuição de `winningStart` e frequência de `DOMINANCE_GUARD_ACTIVE`.
 - [ ] **T-024** ⛔ `performance.test.ts` — p95 < 3s com 100 equipes / 120 salas (AC-06).
   - [ ] Remover `--passWithNoTests` do script `test:perf`. Um benchmark que não roda é pior
     que nenhum benchmark: ele passa.
-- [ ] **T-025** ⛔ Estender o CI com `test:unit` e `test:perf`; publicar cobertura e os
+- [x] **T-025** ⛔ Estender o CI com `test:unit` e `test:perf`; publicar cobertura e os
   indicadores de qualidade no log.
 - [ ] **T-026** Corrigir o que a suíte revelar. Espere que MR-03 falhe na primeira execução —
   dependência de ordem é o bug clássico da fase gulosa. Verificar o tempo de `test:unit`

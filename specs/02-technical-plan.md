@@ -289,6 +289,22 @@ nenhum estado real.
 **Fase 1 — Ordenação.** `priority` asc → `|candidatas estáticas|` asc (mais restrita
 primeiro) → `size` desc → `id` asc. O último critério garante determinismo (Artigo II).
 
+**Agrupamento de proximidade.** Depois de ordenar, as equipes ligadas por
+`TEAM_PROXIMITY` são reagrupadas para ficarem consecutivas na fila, por componente conexa,
+preservando a ordem base entre os grupos e dentro de cada grupo. O objetivo é permitir que
+`proximityBonus` — que só age com a parceira já alocada (D-08) — seja exercido.
+
+É ajuste de **heurística de ordenação**, não da função objetivo: `J` não muda. A medição
+sobre o seed está em D-29, e ela mostra que o agrupamento não melhorou o resultado — o peso
+de `PROXIMITY` (20) não compete com `FIT` (até 100).
+
+**Normalização da entrada.** `allocate()` ordena salas, setores, equipes e restrições por
+`id` ascendente antes de qualquer decisão. Sem isso a saída dependeria da ORDEM DO ARRAY:
+a construção `k = 0` é o first-fit, que percorre na ordem de chegada (RF-09), e quando ela
+vence o portfólio essa dependência vaza para o resultado. MR-03 detectou o problema, com `A`
+saltando de 0,44 para 0,56 só por inverter os arrays. “Ordem de cadastro” passa a significar
+**ordem de `id` ascendente**.
+
 **Fase 2 — Construção gulosa.** Para cada equipe na ordem, enumerar os slots candidatos
 — salas do conjunto estático cujos slots exigidos pelo turno da equipe estejam **livres** e
 que não violem `SECTOR_SEPARATION` no estado corrente —, escolher o de maior `score(t, r)` e

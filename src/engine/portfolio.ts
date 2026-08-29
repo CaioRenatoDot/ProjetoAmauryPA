@@ -8,6 +8,7 @@
 // coerente do começo ao fim, e a vencedora chega ao usuário intacta.
 
 import { greedyConstruct, orderTeams, staticFeasibility, type Construction } from "./greedy";
+import { buildScoringContext } from "./scoring";
 import { mulberry32, swapPairs } from "./random";
 import { computeMetrics, objective } from "./scoring";
 import type { AllocationInput, EngineParams, SelectionNote, Team } from "./types";
@@ -60,6 +61,7 @@ export function defaultOrder(input: AllocationInput, params: EngineParams): Team
   return orderTeams(
     input.teams.filter((t) => !pinadas.has(t.id)),
     viabilidade,
+    buildScoringContext(input.constraints).proximityPartners,
   );
 }
 

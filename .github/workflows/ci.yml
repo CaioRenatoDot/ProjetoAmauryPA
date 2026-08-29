@@ -58,13 +58,16 @@ jobs:
       - name: Isolamento do motor
         run: node scripts/verify-engine-isolation.mjs
 
-      - name: Testes unitários
-        run: npm run test:unit
+      # Imprime as taxas de conformidade das relações metamórficas e os
+      # indicadores de qualidade do portfólio. Não reprovam o build — evidenciam
+      # degradação entre versões (D-04).
+      - name: Testes unitários (motor, invariantes, metamórficos, baseline)
+        run: npm run test:unit -- --reporter=verbose
 
       - name: Testes de API
         run: npm run test:api
 
-      # A etapa de benchmark entra em T-024/T-025, quando o teste de desempenho
+      # A etapa de benchmark entra em T-024, quando o teste de desempenho
       # existir. Antes disso ela só passaria por não ter o que medir.
 
       - name: Build
