@@ -226,9 +226,52 @@ normalizado e não é comparável entre execuções. Quem cumpre esse papel é `
 acima dependem do estado parcial da solução, o que é aceitável justamente porque o score é
 local — e é o que torna a ordem de construção relevante, motivando o portfólio de §5.
 
-`decidingFactor` (RF-11, AC-11) é o **termo com maior diferença absoluta entre a candidata
-escolhida e a segunda colocada**. Havendo uma única candidata, vale `"unica-candidata"`. Essa
-definição é o que torna AC-11 verificável: a frase-resumo cita o fator que de fato decidiu.
+### 4.3 `decidingFactor` — derivado, e comparativo
+
+"Por que esta sala venceu" é uma pergunta **comparativa**. O fator decisivo é o termo que mais
+contribuiu para a **diferença** entre a vencedora e a segunda colocada:
+
+```
+contribuicao(termo) = termo(vencedora) − termo(segunda)
+decidingFactor      = argmax_termo contribuicao(termo)     // diferença COM SINAL
+```
+
+A diferença é com sinal, não em valor absoluto: um termo em que a vencedora está *pior* não
+explica a vitória dela. Empate na diferença é resolvido pela ordem de `SCORE_TERMS`
+(`FIT`, `PREFERRED_FLOOR`, `PROXIMITY`, `SPECIALTY_WASTE`, `SECTOR_CENTROID`), o que mantém a
+justificativa determinística (Artigo II).
+
+**Por que não o maior termo em valor absoluto.** `FIT` costuma ser o maior termo em *todas*
+as candidatas — ele parte de 100 e os demais são bônus de 15 ou 20. Apontá-lo como decisivo
+seria verdadeiro e inútil: não diz por que **esta** sala venceu, apenas que salas costumam ter
+capacidade. No exemplo trabalhado abaixo, `FIT` é o maior termo das duas candidatas e o fator
+decisivo é `PREFERRED_FLOOR`.
+
+Dois valores não são termos do score:
+
+| Valor | Quando |
+|---|---|
+| `ONLY_CANDIDATE` | havia uma única sala viável; não houve comparação |
+| `TIE_BREAK_ID` | as duas primeiras empataram em **todos** os termos e a escolha coube ao desempate por `room.id` |
+
+`TIE_BREAK_ID` existe porque a alternativa era mentir. Duas salas idênticas em capacidade,
+andar, tipo e recursos produzem scores idênticos — e o seed tem casos assim. Nomear um termo
+qualquer nessa situação inventaria uma razão que não existiu.
+
+**Exemplo trabalhado.** Equipe Desenvolvimento A (42 pessoas, setor Tecnologia, andar
+preferido 7), com Desenvolvimento B já no andar 7 e o centroide do setor em 8:
+
+| Termo | Sala 704 (cap. 45, andar 7) | Sala 802 (cap. 50, andar 8) | Diferença |
+|---|---|---|---|
+| `FIT` | 100 × 42/45 = **93,33** | 100 × 42/50 = **84,00** | +9,33 |
+| `PREFERRED_FLOOR` | 15 | 0 | **+15,00** |
+| `PROXIMITY` | 20 × 1,0 = 20 | 20 × 0,5 = 10 | +10,00 |
+| `SPECIALTY_WASTE` | 0 | 0 | 0 |
+| `SECTOR_CENTROID` | −10 × \|7−8\| / 8 = −1,25 | −10 × \|8−8\| / 8 = 0 | −1,25 |
+| **total** | **127,08** | **94,00** | +33,08 |
+
+`decidingFactor = PREFERRED_FLOOR`. Verificado em
+`tests/engine/scoring.test.ts › exemplo conferido à mão`.
 
 ## 5. Algoritmo
 
@@ -417,7 +460,7 @@ Response (`AllocationResult`):
           { "roomCode": "706", "capacity": 60, "score": 62.0, "reason": "28 assentos ociosos" },
           { "roomCode": "901", "capacity": 45, "score": 58.4, "reason": "quebra proximidade com Desenvolvimento B" }
         ],
-        "decidingFactor": "fit"
+        "decidingFactor": "PREFERRED_FLOOR"
       }
     }
   ],

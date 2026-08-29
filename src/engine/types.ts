@@ -78,15 +78,36 @@ export const REASON_CODES = [
 ] as const;
 export type ReasonCode = (typeof REASON_CODES)[number];
 
-/** Termo do score local que decidiu a escolha (RF-11, AC-11). */
-export const DECIDING_FACTORS = [
-  "fit",
-  "preferred-floor",
-  "proximity",
-  "specialty-waste",
-  "sector-centroid",
-  "single-candidate",
+/**
+ * Os cinco termos do score local (plano §4.2). A ORDEM importa: é o desempate do
+ * `decidingFactor`. Sem ela, dois termos empatados na diferença produziriam
+ * justificativas diferentes entre execuções, quebrando o Artigo II.
+ */
+export const SCORE_TERMS = [
+  "FIT",
+  "PREFERRED_FLOOR",
+  "PROXIMITY",
+  "SPECIALTY_WASTE",
+  "SECTOR_CENTROID",
 ] as const;
+export type ScoreTerm = (typeof SCORE_TERMS)[number];
+
+/**
+ * O que decidiu a escolha desta sala (RF-11, AC-11).
+ *
+ * É uma resposta COMPARATIVA: o termo que mais contribuiu para a diferença entre
+ * a vencedora e a segunda colocada. Não é o maior termo em valor absoluto — esse
+ * é quase sempre `FIT`, em todas as candidatas, e apontá-lo seria verdadeiro e
+ * inútil: não explica por que ESTA sala venceu, só que salas costumam ter
+ * capacidade.
+ *
+ * Dois valores não são termos do score:
+ * - `ONLY_CANDIDATE` — havia uma única sala viável; não houve comparação.
+ * - `TIE_BREAK_ID` — as duas primeiras empataram em TODOS os termos e a escolha
+ *   coube ao desempate por `room.id` (Artigo II). Dizer `FIT` nesse caso seria
+ *   inventar uma razão que não existiu.
+ */
+export const DECIDING_FACTORS = [...SCORE_TERMS, "ONLY_CANDIDATE", "TIE_BREAK_ID"] as const;
 export type DecidingFactor = (typeof DECIDING_FACTORS)[number];
 
 export const SELECTION_NOTES = ["DOMINANCE_GUARD_ACTIVE"] as const;

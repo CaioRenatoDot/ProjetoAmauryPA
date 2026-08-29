@@ -31,7 +31,7 @@ const explicacao: Explanation = {
   topAlternatives: [
     { roomId: "r-802", roomCode: "802", capacity: 50, score: 71.2, reason: "ocupação 84%" },
   ],
-  decidingFactor: "fit",
+  decidingFactor: "FIT",
 };
 
 const alocacao = {

@@ -69,7 +69,7 @@ de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` loc
 - [x] **T-013** ⛔ `engine/constraints.ts`: um avaliador por `kind`, assinatura uniforme
   `(team, room, state, constraint) => CheckResult`, **separados em estáticos e dinâmicos**
   (D-07). Testes unitários por avaliador.
-- [ ] **T-014** ⛔ `engine/weights.ts` + `engine/scoring.ts`: `score(t, r)` local com as três
+- [x] **T-014** ⛔ `engine/weights.ts` + `engine/scoring.ts`: `score(t, r)` local com as três
   fórmulas de §4.2, `J(solution)` global e as três métricas de ocupação de §4.1. Testes
   unitários com valores calculados à mão.
 - [ ] **T-015** ⛔ `engine/greedy.ts`: pré-processamento estático, ordenação determinística,
