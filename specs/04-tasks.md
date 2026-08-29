@@ -72,7 +72,7 @@ de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` loc
 - [x] **T-014** ⛔ `engine/weights.ts` + `engine/scoring.ts`: `score(t, r)` local com as três
   fórmulas de §4.2, `J(solution)` global e as três métricas de ocupação de §4.1. Testes
   unitários com valores calculados à mão.
-- [ ] **T-015** ⛔ `engine/greedy.ts`: pré-processamento estático, ordenação determinística,
+- [x] **T-015** ⛔ `engine/greedy.ts`: pré-processamento estático, ordenação determinística,
   uma construção gulosa sobre slots, **registro das candidatas pontuadas** e cálculo de
   `decidingFactor`. Suporte a `pinnedAllocations`.
   - [ ] **Primeiro número a pedir:** a taxa de alocação sobre o seed. São 2.616 assentos
@@ -81,6 +81,7 @@ de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` loc
     importa, e arriscado se a taxa sair baixa: um dashboard com 60% de equipes alocadas
     passa a impressão errada na apresentação, mesmo estando correto. Se sair baixa,
     o ajuste é no seed, nunca na métrica.
+  - [x] Medido: 76/85 alocadas (89,4%), J = 76,09. Ver o relatório da sessão.
 - [ ] **T-016** ⛔ `engine/diagnose.ts`: `infeasibilityState`, `reasonCode`, causa e
   encaminhamento computado (RF-12, RF-13), com coerência estado × código.
 - [ ] **T-017** ⛔ `engine/portfolio.ts`: `K` construções (first-fit, padrão, perturbadas),

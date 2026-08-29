@@ -101,13 +101,20 @@ export type ScoreTerm = (typeof SCORE_TERMS)[number];
  * inútil: não explica por que ESTA sala venceu, só que salas costumam ter
  * capacidade.
  *
- * Dois valores não são termos do score:
+ * Três valores não são termos do score:
  * - `ONLY_CANDIDATE` — havia uma única sala viável; não houve comparação.
  * - `TIE_BREAK_ID` — as duas primeiras empataram em TODOS os termos e a escolha
  *   coube ao desempate por `room.id` (Artigo II). Dizer `FIT` nesse caso seria
  *   inventar uma razão que não existiu.
+ * - `PINNED` — o Coordenador Geral fixou a sala (RF-17) e o motor não reavaliou.
+ *   Atribuir um fator de score aqui seria creditar ao motor uma decisão humana.
  */
-export const DECIDING_FACTORS = [...SCORE_TERMS, "ONLY_CANDIDATE", "TIE_BREAK_ID"] as const;
+export const DECIDING_FACTORS = [
+  ...SCORE_TERMS,
+  "ONLY_CANDIDATE",
+  "TIE_BREAK_ID",
+  "PINNED",
+] as const;
 export type DecidingFactor = (typeof DECIDING_FACTORS)[number];
 
 export const SELECTION_NOTES = ["DOMINANCE_GUARD_ACTIVE"] as const;
