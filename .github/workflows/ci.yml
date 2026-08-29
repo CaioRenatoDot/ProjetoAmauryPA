@@ -1,0 +1,71 @@
+# Pipeline de verificação do SIGEC — 03-test-strategy.md §10, Artigo X.
+#
+# O job roda a partir de um CLONE LIMPO: cria o banco do zero com `migrate deploy`
+# e popula com `db seed`. Nada aqui assume estado da máquina de quem desenvolve.
+# Se o repositório não levanta do clone, ele não levanta para ninguém.
+#
+# Os nomes das etapas são escritos para serem lidos na aba Actions por quem nunca
+# viu o projeto — a aba é entregável de demonstração, não log interno.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+env:
+  # O CI não usa .env: o banco é criado do zero a cada execução.
+  DATABASE_URL: "file:./prisma/dev.db"
+
+jobs:
+  verificacao:
+    name: Verificação
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Preparar Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # Precisa vir antes de lint e typecheck: no Prisma 7 o client é gerado como
+      # código-fonte TypeScript dentro de src/, e o tsc o compila junto.
+      - name: Gerar o Prisma Client
+        run: npx prisma generate
+
+      - name: Criar o banco do zero
+        run: npx prisma migrate deploy
+
+      - name: Popular o banco com os dados de demonstração
+        run: npx prisma db seed
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Artigo I: o motor é uma função pura. Esta etapa recria um arquivo com
+      # imports proibidos dentro de src/engine/ e falha se o lint os ACEITAR.
+      - name: Isolamento do motor
+        run: node scripts/verify-engine-isolation.mjs
+
+      - name: Testes unitários
+        run: npm run test:unit
+
+      - name: Testes de API
+        run: npm run test:api
+
+      # A etapa de benchmark entra em T-024/T-025, quando o teste de desempenho
+      # existir. Antes disso ela só passaria por não ter o que medir.
+
+      - name: Build
+        run: npm run build
