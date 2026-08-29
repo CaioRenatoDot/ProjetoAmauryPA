@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Indicador, Selo, Tabela, TituloPagina } from "@/components/layout-comum";
 import { api } from "@/lib/perfil";
 import { cn } from "@/lib/utils";
 
@@ -95,12 +95,10 @@ export default function AuditoriaPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Auditoria e monitoramento</h1>
-        <p className="text-muted-foreground text-sm">
-          Toda execução gera registro imutável com autor, parâmetros e hash da entrada (Artigo VII).
-        </p>
-      </div>
+      <TituloPagina
+        titulo="Auditoria e monitoramento"
+        descricao="Toda execução gera registro imutável com autor, parâmetros e hash da entrada (Artigo VII). Não há botão de editar nem de excluir — o banco recusaria."
+      />
 
       {metricas !== null && (
         <Card>
@@ -113,42 +111,42 @@ export default function AuditoriaPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              <Metrica titulo="Execuções" valor={String(metricas.execucoes)} />
-              <Metrica
-                titulo="Última duração"
+              <Indicador rotulo="Execuções" valor={String(metricas.execucoes)} />
+              <Indicador
+                rotulo="Última duração"
                 valor={metricas.ultimaDuracaoMs === null ? "—" : `${metricas.ultimaDuracaoMs} ms`}
               />
-              <Metrica
-                titulo="p50 / p95"
+              <Indicador
+                rotulo="p50 / p95"
                 valor={`${metricas.p50DuracaoMs} / ${metricas.p95DuracaoMs} ms`}
               />
-              <Metrica
-                titulo="Taxa média de alocação"
+              <Indicador
+                rotulo="Taxa média de alocação"
                 valor={
                   metricas.taxaMediaAlocacao === null
                     ? "—"
                     : `${(metricas.taxaMediaAlocacao * 100).toFixed(1)}%`
                 }
               />
-              <Metrica
-                titulo="Ocupação média"
+              <Indicador
+                rotulo="Ocupação média"
                 valor={
                   metricas.ocupacaoMedia === null
                     ? "—"
                     : `${(metricas.ocupacaoMedia * 100).toFixed(1)}%`
                 }
               />
-              <Metrica titulo="Conflitos flexíveis" valor={String(metricas.totalConflitos)} />
-              <Metrica
-                titulo="Violações rígidas"
+              <Indicador rotulo="Conflitos flexíveis" valor={String(metricas.totalConflitos)} />
+              <Indicador
+                rotulo="Violações rígidas"
                 valor={String(metricas.violacoesRigidas)}
-                alerta={metricas.violacoesRigidas > 0}
+                tom={metricas.violacoesRigidas > 0 ? "risco" : "positivo"}
               />
-              <Metrica titulo="Intervenções manuais" valor={String(metricas.intervencoesManuais)} />
-              <Metrica
-                titulo="Erros do motor"
+              <Indicador rotulo="Intervenções manuais" valor={String(metricas.intervencoesManuais)} />
+              <Indicador
+                rotulo="Erros do motor"
                 valor={String(metricas.erros)}
-                alerta={metricas.erros > 0}
+                tom={metricas.erros > 0 ? "risco" : "positivo"}
               />
             </div>
 
@@ -162,7 +160,7 @@ export default function AuditoriaPage() {
                     <div
                       key={p.runId}
                       title={`${(p.taxaAlocacao * 100).toFixed(1)}% · ${p.durationMs} ms · J ${p.score.toFixed(1)}`}
-                      className="bg-primary/60 min-w-1 flex-1 rounded-t"
+                      className="bg-primary/50 hover:bg-primary min-w-1 flex-1 rounded-t transition-colors"
                       style={{ height: `${Math.max(4, p.taxaAlocacao * 100)}%` }}
                     />
                   ))}
@@ -182,56 +180,54 @@ export default function AuditoriaPage() {
               onChange={(e) => setUsuario(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void filtrar()}
               placeholder="Filtrar por usuário"
-              className="border-input bg-background rounded-md border px-2 py-1 text-sm"
+              className="border-input bg-background focus-visible:ring-ring/50 h-9 rounded-md border px-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
             />
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="max-h-96 overflow-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50 sticky top-0">
-                <tr className="text-left">
-                  <th className="px-3 py-2 font-medium">Quando</th>
-                  <th className="px-3 py-2 font-medium">Autor</th>
-                  <th className="px-3 py-2 font-medium">Estratégia</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 text-right font-medium">Alocadas</th>
-                  <th className="px-3 py-2 text-right font-medium">J</th>
-                  <th className="px-3 py-2 text-right font-medium">ms</th>
-                </tr>
-              </thead>
-              <tbody>
-                {runs.map((r) => (
-                  <tr
-                    key={r.id}
-                    onClick={() => void api<Detalhe>(`/api/runs/${r.id}`).then(setDetalhe)}
-                    className={cn(
-                      "hover:bg-muted/50 cursor-pointer border-t",
-                      detalhe?.run.id === r.id && "bg-muted",
-                    )}
-                  >
-                    <td className="px-3 py-1.5 text-xs">
-                      {new Date(r.createdAt).toLocaleString("pt-BR")}
-                    </td>
-                    <td className="px-3 py-1.5">{r.userId}</td>
-                    <td className="px-3 py-1.5">
-                      {r.isBaseline ? (
-                        <Badge variant="outline">baseline</Badge>
-                      ) : (
-                        <Badge variant="secondary">portfólio</Badge>
-                      )}
-                    </td>
-                    <td className="px-3 py-1.5 text-xs">{r.status}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">
-                      {r.teamsAllocated}/{r.teamsAnalyzed}
-                    </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{r.score.toFixed(2)}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{r.durationMs}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Tabela
+            alturaMaxima="max-h-96"
+            cabecalho={
+              <>
+                <th>Quando</th>
+                <th>Autor</th>
+                <th>Estratégia</th>
+                <th>Status</th>
+                <th className="!text-right">Alocadas</th>
+                <th className="!text-right">J</th>
+                <th className="!text-right">ms</th>
+              </>
+            }
+          >
+            {runs.map((r) => (
+              <tr
+                key={r.id}
+                onClick={() => void api<Detalhe>(`/api/runs/${r.id}`).then(setDetalhe)}
+                className={cn(
+                  "cursor-pointer",
+                  detalhe?.run.id === r.id && "bg-accent ring-primary/25 ring-1 ring-inset",
+                )}
+              >
+                <td className="text-muted-foreground text-xs whitespace-nowrap">
+                  {new Date(r.createdAt).toLocaleString("pt-BR")}
+                </td>
+                <td>{r.userId}</td>
+                <td>
+                  {r.isBaseline ? (
+                    <Selo tom="neutro">baseline</Selo>
+                  ) : (
+                    <Selo tom="info">portfólio</Selo>
+                  )}
+                </td>
+                <td className="text-muted-foreground text-xs">{r.status}</td>
+                <td className="text-right">
+                  {r.teamsAllocated}/{r.teamsAnalyzed}
+                </td>
+                <td className="text-right font-medium">{r.score.toFixed(2)}</td>
+                <td className="text-muted-foreground text-right">{r.durationMs}</td>
+              </tr>
+            ))}
+          </Tabela>
           {runs.length === 0 && (
             <p className="text-muted-foreground p-6 text-center text-sm">Nenhuma execução.</p>
           )}
@@ -294,9 +290,9 @@ function DetalheRun({ detalhe }: { detalhe: Detalhe }) {
           ) : (
             r.decisions.map((d) => (
               <p key={d.id}>
-                <Badge variant={d.decision === "ACCEPTED" ? "default" : "secondary"}>
+                <Selo tom={d.decision === "ACCEPTED" ? "positivo" : "neutro"}>
                   {d.decision === "ACCEPTED" ? "aceita" : "rejeitada"}
-                </Badge>{" "}
+                </Selo>{" "}
                 por {d.userId} em {new Date(d.createdAt).toLocaleString("pt-BR")}
               </p>
             ))
@@ -316,7 +312,7 @@ function DetalheRun({ detalhe }: { detalhe: Detalhe }) {
                   key={o.id}
                   className={cn(
                     "rounded-md border p-2",
-                    o.overridesHardConstraint && "border-red-600/50 bg-red-500/10",
+                    o.overridesHardConstraint && "border-danger/45 bg-danger-surface",
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-2">
@@ -326,7 +322,7 @@ function DetalheRun({ detalhe }: { detalhe: Detalhe }) {
                       {new Date(o.createdAt).toLocaleString("pt-BR")}
                     </span>
                     {o.overridesHardConstraint && (
-                      <Badge variant="destructive">violou restrição rígida</Badge>
+                      <Selo tom="risco">violou restrição rígida</Selo>
                     )}
                   </div>
                   <p className="mt-0.5 text-xs">{o.justification}</p>
@@ -340,18 +336,6 @@ function DetalheRun({ detalhe }: { detalhe: Detalhe }) {
   );
 }
 
-function Metrica({ titulo, valor, alerta }: { titulo: string; valor: string; alerta?: boolean }) {
-  return (
-    <div className="rounded-md border px-3 py-2">
-      <p className="text-muted-foreground text-xs">{titulo}</p>
-      <p
-        className={cn("text-lg font-semibold tabular-nums", alerta === true && "text-destructive")}
-      >
-        {valor}
-      </p>
-    </div>
-  );
-}
 
 function Campo({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (

@@ -5,6 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Tabela, TituloPagina } from "@/components/layout-comum";
 import { api } from "@/lib/perfil";
 
 // T-046 — passo 2 do roteiro: o Coordenador de Setor altera o tamanho de uma
@@ -73,12 +74,24 @@ export default function EquipesPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Equipes</h1>
-        <p className="text-muted-foreground text-sm">
-          O Coordenador de Setor enxerga e edita apenas o próprio setor (§2).
-        </p>
-      </div>
+      <TituloPagina
+        titulo="Equipes"
+        descricao="O Coordenador de Setor enxerga e edita apenas o próprio setor (§2)."
+        acoes={
+          <select
+            value={setorId}
+            onChange={(e) => setSetorId(e.target.value)}
+            className="border-input bg-background hover:bg-muted h-9 rounded-md border px-2 text-sm transition-colors"
+            aria-label="Setor"
+          >
+            {setores.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        }
+      />
 
       {erro !== null && (
         <Alert variant="destructive">
@@ -98,39 +111,27 @@ export default function EquipesPage() {
       )}
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-4">
+        <CardHeader>
           <CardTitle className="text-base">{equipes.length} equipe(s)</CardTitle>
-          <select
-            value={setorId}
-            onChange={(e) => setSetorId(e.target.value)}
-            className="border-input bg-background rounded-md border px-2 py-1 text-sm"
-            aria-label="Setor"
-          >
-            {setores.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
         </CardHeader>
         <CardContent className="p-0">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50">
-              <tr className="text-left">
-                <th className="px-3 py-2 font-medium">Equipe</th>
-                <th className="px-3 py-2 font-medium">Turno</th>
-                <th className="px-3 py-2 font-medium">Prioridade</th>
-                <th className="px-3 py-2 font-medium">Pessoas</th>
-                <th className="px-3 py-2" />
-              </tr>
-            </thead>
-            <tbody>
+          <Tabela
+            cabecalho={
+              <>
+                <th>Equipe</th>
+                <th>Turno</th>
+                <th>Prioridade</th>
+                <th>Pessoas</th>
+                <th />
+              </>
+            }
+          >
               {equipes.map((e) => (
-                <tr key={e.id} className="border-t">
-                  <td className="px-3 py-1.5">{e.name}</td>
-                  <td className="text-muted-foreground px-3 py-1.5 text-xs">{e.shift}</td>
-                  <td className="px-3 py-1.5 tabular-nums">{e.priority}</td>
-                  <td className="px-3 py-1.5">
+                <tr key={e.id}>
+                  <td className="font-medium">{e.name}</td>
+                  <td className="text-muted-foreground text-xs">{e.shift}</td>
+                  <td className="text-muted-foreground">{e.priority}</td>
+                  <td>
                     {editando === e.id ? (
                       <Input
                         autoFocus
@@ -148,7 +149,7 @@ export default function EquipesPage() {
                       <span className="tabular-nums">{e.size}</span>
                     )}
                   </td>
-                  <td className="px-3 py-1.5 text-right">
+                  <td className="text-right">
                     {editando === e.id ? (
                       <span className="flex justify-end gap-1">
                         <Button size="sm" onClick={() => void salvar(e)}>
@@ -173,8 +174,7 @@ export default function EquipesPage() {
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
+          </Tabela>
           {equipes.length === 0 && (
             <p className="text-muted-foreground p-6 text-center text-sm">
               Nenhuma equipe neste setor.

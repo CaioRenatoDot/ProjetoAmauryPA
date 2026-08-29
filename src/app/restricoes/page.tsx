@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Selo, TituloPagina } from "@/components/layout-comum";
 import { api } from "@/lib/perfil";
 
 // T-047 — passo 3 do roteiro. Lista as restrições e liga/desliga sem excluir
@@ -71,13 +71,10 @@ export default function RestricoesPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Restrições</h1>
-        <p className="text-muted-foreground text-sm">
-          {restricoes.filter((c) => c.active).length} ativa(s) de {restricoes.length}. Restrições
-          rígidas filtram candidatas; flexíveis entram na pontuação como penalidade.
-        </p>
-      </div>
+      <TituloPagina
+        titulo="Restrições"
+        descricao={`${restricoes.filter((c) => c.active).length} ativa(s) de ${restricoes.length}. Rígidas filtram candidatas; flexíveis entram na pontuação como penalidade.`}
+      />
 
       {erro !== null && (
         <Alert variant="destructive">
@@ -101,22 +98,18 @@ export default function RestricoesPage() {
             return (
               <div
                 key={c.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3 text-sm"
+                className={`bg-card flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3 text-sm transition-colors ${c.active ? "" : "opacity-70"}`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-medium">{c.kind}</span>
-                    <Badge variant={c.severity === "HARD" ? "default" : "secondary"}>
+                    <Selo tom={c.severity === "HARD" ? "risco" : "info"}>
                       {c.severity === "HARD" ? "rígida" : "flexível"}
-                    </Badge>
-                    {implicita && (
-                      <Badge variant="outline" className="text-xs">
-                        implícita
-                      </Badge>
-                    )}
-                    <Badge variant={c.active ? "default" : "outline"}>
+                    </Selo>
+                    {implicita && <Selo tom="neutro">implícita</Selo>}
+                    <Selo tom={c.active ? "positivo" : "neutro"}>
                       {c.active ? "ativa" : "inativa"}
-                    </Badge>
+                    </Selo>
                   </div>
                   <p className="text-muted-foreground mt-0.5">{DESCRICAO[c.kind] ?? c.kind}</p>
                   {/* Para as implícitas, "inativa" significa DISPENSA explícita —
