@@ -154,16 +154,16 @@ funciona via `curl`, e `CurrentAllocation` reflete o run aceito.
 > Recebeu o dia liberado pelo corte da busca local. São 2,5 dias, não 1 — e o escopo de CRUD
 > foi reduzido por D-23 para devolver meia diária de folga ao Dia 7.
 
-- [ ] **T-040** ⛔ Layout, seletor de perfil (CG / CS) propagando `X-User-Role` e `X-User-Id`.
-- [ ] **T-041** ⛔ `/alocacao`: botão **Gerar Alocação Otimizada**, tabela de resultados,
+- [x] **T-040** ⛔ Layout, seletor de perfil (CG / CS) propagando `X-User-Role` e `X-User-Id`.
+- [x] **T-041** ⛔ `/alocacao`: botão **Gerar Alocação Otimizada**, tabela de resultados,
   score e duração visíveis.
-- [ ] **T-042** ⛔ Painel de explicabilidade (RF-10, RF-11) — checks item a item e
+- [x] **T-042** ⛔ Painel de explicabilidade (RF-10, RF-11) — checks item a item e
   alternativas rejeitadas com score.
-- [ ] **T-043** ⛔ `/dashboard`: cards (RF-18, com os três nomes de ocupação distintos) +
+- [x] **T-043** ⛔ `/dashboard`: cards (RF-18, com os três nomes de ocupação distintos) +
   gráfico por andar + mapa dos 9 andares, lendo de `CurrentAllocation`.
-- [ ] **T-044** ⛔ `/excecoes`: equipes não alocadas agrupadas pelos dois estados de
+- [x] **T-044** ⛔ `/excecoes`: equipes não alocadas agrupadas pelos dois estados de
   infactibilidade, com motivo, causa e encaminhamento.
-- [ ] **T-045** ⛔ `/comparacao`: antes × depois com variação percentual.
+- [x] **T-045** ⛔ `/comparacao`: antes × depois com variação percentual.
 - [ ] **T-046** ⛔ `/equipes` (CS) — edição do `size` de uma equipe, que é o passo 2 do
   roteiro. Formulário completo de cadastro só depois disso, se sobrar tempo.
 - [ ] **T-047** ⛔ `/restricoes` (CG/CS) — cadastro de `TEAM_PROXIMITY` e

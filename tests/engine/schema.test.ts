@@ -135,7 +135,8 @@ describe("allocationSchema — Artigo V", () => {
   });
 
   it("rejeita alocação sem justificativa", () => {
-    const { explanation: _, ...semExplicacao } = alocacao;
+    const semExplicacao: Record<string, unknown> = { ...alocacao };
+    delete semExplicacao["explanation"];
     expect(allocationSchema.safeParse(semExplicacao).success).toBe(false);
   });
 
