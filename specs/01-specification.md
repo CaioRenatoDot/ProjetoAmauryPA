@@ -131,8 +131,8 @@ fica sem sala (RF-12).
   componente separadamente.
 - **RF-09** O sistema gera, sob demanda, uma alocação **baseline** (heurística ingênua
   *first-fit* na ordem de cadastro) representando a situação atual manual. O first-fit é
-  também uma das `K` construções do portfólio, o que garante que a solução otimizada nunca
-  pontue abaixo dele (AC-05).
+  também uma das `K` construções do portfólio e, pela regra de dominância na seleção, a
+  solução otimizada nunca pontua abaixo dele **nem aloca menos equipes que ele** (AC-05).
 
 ### Explicabilidade
 - **RF-10** Ao selecionar uma recomendação, o usuário vê: capacidade da sala, tamanho da
@@ -231,7 +231,7 @@ Cada critério é verificado por teste automatizado (rastreabilidade em `03-test
 | **AC-02** | Nenhuma restrição rígida ativa é violada em nenhuma saída do motor. | Invariante sobre 200 cenários gerados |
 | **AC-03** | 100% das alocações produzidas possuem `explanation` completa, com pelo menos uma alternativa avaliada registrada. | Validação de schema em todo resultado |
 | **AC-04** | 100% das equipes não alocadas possuem código de motivo e encaminhamento sugerido não vazio. | Invariante sobre cenários infactíveis |
-| **AC-05** | `J(otimizada) ≥ J(first-fit)` em **100%** dos 50 cenários gerados — garantido por construção, já que o first-fit é uma das `K` candidatas do portfólio. Adicionalmente, `O` e `teamsAllocated` da otimizada são ≥ aos do first-fit em ≥ 90% dos cenários, com desvio máximo de 1 equipe nos casos restantes. | Teste comparativo estatístico |
+| **AC-05** | `J(otimizada) ≥ J(first-fit)` **e** `teamsAllocated(otimizada) ≥ teamsAllocated(first-fit)` em **100%** dos 50 cenários gerados — ambas garantidas por construção pela regra de dominância na seleção do portfólio. `O` da otimizada é ≥ à do first-fit em ≥ 90% dos cenários. | Regra rígida (`J`, `teamsAllocated`) + teste estatístico (`O`) |
 | **AC-06** | O p95 do tempo de geração é < 3.000 ms para 100 equipes e 120 salas. | Benchmark determinístico no CI |
 | **AC-07** | Mesma entrada, mesmos parâmetros e mesma seed produzem resultado idêntico (hash igual) em 10 execuções consecutivas. | Teste de determinismo |
 | **AC-08** | 100% das execuções geram registro de auditoria com versão do motor, autor, parâmetros e hash de entrada; nenhum registro é alterável após criação. | Teste de integração da API |

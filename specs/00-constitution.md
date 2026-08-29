@@ -122,6 +122,13 @@ fixo, com limiar e tolerância versionados — e a taxa de conformidade é publi
 indicador de qualidade. Medir o afastamento é obrigatório; fingir que ele não existe é
 proibido.
 
+**Garantia mínima, essa sim absoluta:** o motor nunca entrega solução pior que a estratégia
+que ele substitui, no indicador que mais importa ao cliente. A seleção do vencedor do
+portfólio só considera candidatas que alocam **pelo menos tantas equipes quanto o first-fit**
+— a heurística ingênua que representa a alocação manual de hoje. Um sistema que se propõe a
+substituir um processo humano não pode, em nenhum cenário, deixar mais equipes sem sala do
+que ele. Otimalidade é aspiração; não regredir é obrigação.
+
 ## Artigo X — O pipeline é o portão
 
 `main` só recebe código que passou por lint, typecheck, testes e build no CI. Teste que
@@ -156,3 +163,8 @@ descartada e motivo. Este registro guarda apenas o que tocou a constituição.
 | 2026-08-28 | V | `alternativesEvaluated` conta todas as candidatas pontuadas, inclusive a escolhida; `topAlternatives` aceita de 0 a 3 itens; nenhuma fase pode mover alocação após produzir explicação | INV-05 era insatisfazível quando havia uma única candidata viável, e a busca local invalidava silenciosamente as explicações (D-16, D-03) |
 | 2026-08-28 | VII | Imutabilidade sem exceção; `decision`/`decidedAt` saem do run e viram tabela `RunDecision` append-only; `CurrentAllocation` declarada como ponteiro, não histórico | O plano §3 abria exceção de `UPDATE` que contradizia o teste "nenhum `UPDATE` é aceito" (D-09, D-13) |
 | 2026-08-28 | IX | Removidas as dimensões específicas ("87 equipes e 108 salas"); acrescentada a regra de que relações monotônicas são assertivas estatísticas com limiar e tolerância versionados | As dimensões divergiam entre quatro documentos, e MR-01/04/05 exigiam do guloso uma monotonicidade que ele não tem (D-19, D-04) |
+| 2026-08-28 | IX | Acrescentada a garantia mínima absoluta: o vencedor do portfólio nunca aloca menos equipes que o first-fit da mesma execução | O portfólio maximizava só `J`, e uma solução de `J` maior podia alocar uma equipe a menos — um sistema que substitui processo humano não pode regredir no indicador central (D-22) |
+
+**Congelamento.** As especificações estão congeladas desde 2026-08-28. Nenhuma mudança de
+spec ocorre sem emenda formal registrada em `05-decisoes-arquiteturais.md` **e** neste
+registro.

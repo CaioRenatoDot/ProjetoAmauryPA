@@ -7,10 +7,14 @@ concluir. **Não avance de fase sem o portão da fase anterior verde.**
 
 Legenda: `⛔` bloqueia a demonstração · `🔻` primeiro a cair se o tempo apertar
 
-**Mudanças desta versão:** a busca local foi cortada e substituída pelo portfólio multi-start,
-que subiu para a Fase 1 (D-03). A antiga Fase 3 passa a ser só API. A Fase 4 (interface)
-recebeu o dia liberado e agora tem 2,5 dias. A pinagem **no motor** saiu da lista de cortes,
+**Mudanças desta versão:** a busca local foi cortada e substituída pelo portfólio multi-start
+com regra de dominância, que subiu para a Fase 1 (D-03, D-22). A antiga Fase 3 passa a ser só
+API. A Fase 4 (interface) recebeu o dia liberado e teve o escopo de CRUD reduzido (D-23),
+devolvendo meia diária de folga ao Dia 7. A pinagem **no motor** saiu da lista de cortes,
 porque AC-10 depende dela; só a interface de pinagem continua cortável.
+
+**Specs congeladas em 2026-08-28.** Divergência encontrada durante a implementação volta para
+`05-decisoes-arquiteturais.md` como emenda formal — não se resolve no código.
 
 ---
 
@@ -55,8 +59,11 @@ de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` loc
 - [ ] **T-016** ⛔ `engine/diagnose.ts`: `infeasibilityState`, `reasonCode`, causa e
   encaminhamento computado (RF-12, RF-13), com coerência estado × código.
 - [ ] **T-017** ⛔ `engine/portfolio.ts`: `K` construções (first-fit, padrão, perturbadas),
-  seleção por maior `J` com desempate pelo menor `k`, contagem de iterações e válvula
-  `timeBudgetMs` via `params.clock` com flag `budgetExceeded` (D-02, D-03).
+  seleção por maior `J` **entre as candidatas que satisfazem a regra de dominância**
+  (`teamsAllocated >= teamsAllocated(first-fit)`), desempate pelo menor `k`,
+  `selectionNote: 'DOMINANCE_GUARD_ACTIVE'` quando só o first-fit qualificar, contagem de
+  iterações e válvula `timeBudgetMs` via `params.clock` com flag `budgetExceeded`
+  (D-02, D-03, D-22).
 - [ ] **T-018** ⛔ `engine/index.ts`: `allocate()` orquestrando as fases e validando a saída
   contra o schema antes de retornar. **Não mede duração** — isso é da rota (Artigo II).
 - [ ] **T-019** ⛔ Estratégia `FIRST_FIT` isolada (`K = 1`), reaproveitada como construção
@@ -71,11 +78,11 @@ novos de slot exclusivo; `allocate()` roda sobre o seed e produz resultado váli
 
 - [ ] **T-020** ⛔ `arbitraryScenario()` — gerador fast-check de cenários realistas, e o
   **corpus fixo de 30 cenários** (seed e `numRuns` fixos) usado pelos metamórficos (D-04).
-- [ ] **T-021** ⛔ `invariants.test.ts` — INV-01 a INV-10 sobre 200 cenários.
+- [ ] **T-021** ⛔ `invariants.test.ts` — INV-01 a INV-11 sobre 200 cenários.
 - [ ] **T-022** ⛔ `metamorphic.test.ts` — MR-01 a MR-07 sobre o corpus fixo, com as
   assertivas estatísticas (limiar 90%, ε versionado) e impressão da taxa de conformidade.
-- [ ] **T-023** ⛔ `baseline-comparison.test.ts` — 50 cenários, AC-05, delta médio de `J` e
-  distribuição de `winningStart`.
+- [ ] **T-023** ⛔ `baseline-comparison.test.ts` — 50 cenários, AC-05, delta médio de `J`,
+  distribuição de `winningStart` e frequência de `DOMINANCE_GUARD_ACTIVE`.
 - [ ] **T-024** ⛔ `performance.test.ts` — p95 < 3s com 100 equipes / 120 salas (AC-06).
 - [ ] **T-025** ⛔ Estender o CI com `test:unit` e `test:perf`; publicar cobertura e os
   indicadores de qualidade no log.
@@ -110,7 +117,8 @@ funciona via `curl`, e `CurrentAllocation` reflete o run aceito.
 
 ## Fase 4 — Interface (Dia 5 – Dia 6, e manhã do Dia 7)
 
-> Recebeu o dia liberado pelo corte da busca local. São 2,5 dias, não 1.
+> Recebeu o dia liberado pelo corte da busca local. São 2,5 dias, não 1 — e o escopo de CRUD
+> foi reduzido por D-23 para devolver meia diária de folga ao Dia 7.
 
 - [ ] **T-040** ⛔ Layout, seletor de perfil (CG / CS) propagando `X-User-Role` e `X-User-Id`.
 - [ ] **T-041** ⛔ `/alocacao`: botão **Gerar Alocação Otimizada**, tabela de resultados,
@@ -122,14 +130,21 @@ funciona via `curl`, e `CurrentAllocation` reflete o run aceito.
 - [ ] **T-044** ⛔ `/excecoes`: equipes não alocadas agrupadas pelos dois estados de
   infactibilidade, com motivo, causa e encaminhamento.
 - [ ] **T-045** ⛔ `/comparacao`: antes × depois com variação percentual.
-- [ ] **T-046** `/salas`, `/equipes`, `/restricoes` — CRUD funcional, sem refinamento visual.
-- [ ] **T-047** ⛔ Ação de sobrescrita manual na tela de alocação, com revalidação em tempo
+- [ ] **T-046** ⛔ `/equipes` (CS) — edição do `size` de uma equipe, que é o passo 2 do
+  roteiro. Formulário completo de cadastro só depois disso, se sobrar tempo.
+- [ ] **T-047** ⛔ `/restricoes` (CG/CS) — cadastro de `TEAM_PROXIMITY` e
+  `SECTOR_SEPARATION` e toggle de ativação, que é o passo 3 do roteiro. Formulário genérico
+  para os demais `kind` só depois disso.
+- [ ] **T-048** `/salas` (CG) — **listagem somente-leitura** sobre o seed, com filtros por
+  andar, tipo e recursos. CRUD de salas está fora de escopo (D-23) e vai para "trabalho
+  futuro" no README.
+- [ ] **T-049** ⛔ Ação de sobrescrita manual na tela de alocação, com revalidação em tempo
   real, diálogo de justificativa e alerta de violação.
-- [ ] **T-048** `/auditoria` — histórico com filtros e detalhe da execução (parâmetros, pesos,
-  hash, `budgetExceeded`, decisão).
-- [ ] **T-049** `/monitoramento` — métricas do motor.
-- [ ] **T-050** 🔻 Série temporal das últimas 20 execuções (RF-26).
-- [ ] **T-051** 🔻 **Interface** de pinagem de alocações (RF-17). O suporte a pinagem no
+- [ ] **T-050** `/auditoria` — histórico com filtros e detalhe da execução (parâmetros, pesos,
+  hash, `budgetExceeded`, `selectionNote`, decisão).
+- [ ] **T-051** `/monitoramento` — métricas do motor.
+- [ ] **T-052** 🔻 Série temporal das últimas 20 execuções (RF-26).
+- [ ] **T-053** 🔻 **Interface** de pinagem de alocações (RF-17). O suporte a pinagem no
   motor é T-015 e **não é cortável** — AC-10 depende dele.
 
 **Portão 4:** o roteiro de demonstração (`01-specification.md` §8) executa do início ao fim
@@ -137,8 +152,8 @@ sem erro de console.
 
 ## Fase 5 — Fechamento (Dia 7, tarde)
 
-> A folga do Dia 7 foi absorvida pela Fase 4. Em compensação, T-061 e T-062 começam de forma
-> incremental já na Fase 2 — não deixe os dois para a última tarde.
+> T-061 e T-062 começam de forma incremental já na Fase 2 — não deixe os dois para a última
+> tarde.
 
 - [ ] **T-060** 🔻 Teste E2E Playwright do roteiro de demonstração.
 - [ ] **T-061** ⛔ README: visão geral, arquitetura, como rodar, como testar, função objetivo
@@ -150,6 +165,12 @@ sem erro de console.
   exceções, CI verde.
 - [ ] **T-064** ⛔ Ensaiar as 5 perguntas da demonstração final (§21 do enunciado).
 
+## Fase 6 — Folga (meia diária, Dia 7)
+
+Reservada para o que atrasou. Se nada atrasou, use para: formulário completo de cadastro em
+`/equipes` e `/restricoes`, ou o CRUD de salas que D-23 mandou para trabalho futuro, ou
+polimento visual do dashboard.
+
 ---
 
 ## Ordem de corte
@@ -157,12 +178,15 @@ sem erro de console.
 Se o tempo apertar, corte nesta ordem — e apenas nesta:
 
 1. T-060 (E2E)
-2. T-051 (**interface** de pinagem — o suporte no motor fica)
-3. T-050 (série temporal)
-4. Reduzir `K` do portfólio de 5 para 3 em produção (degrada qualidade da solução, não a
-   corretude nem a explicabilidade; AC-05 continua valendo por construção)
-5. Polimento visual de qualquer tela
+2. T-053 (**interface** de pinagem — o suporte no motor fica)
+3. T-052 (série temporal)
+4. T-048 (`/salas`, já reduzida a listagem por D-23)
+5. Reduzir `K` do portfólio de 5 para 3 em produção (degrada qualidade da solução, não a
+   corretude nem a explicabilidade; AC-05 continua valendo por construção, porque a regra de
+   dominância independe de `K`)
+6. Polimento visual de qualquer tela
 
-**Nunca corte:** Fase 2 inteira, T-015 (pinagem no motor, exigida por AC-10), T-042
-(explicabilidade), T-044 (exceções), T-032/T-034/T-035 (auditoria, decisão e intervenção),
-T-025 (CI). São exatamente esses itens que respondem à pergunta central do desafio.
+**Nunca corte:** Fase 2 inteira, T-015 (pinagem no motor, exigida por AC-10), T-017 (regra de
+dominância, exigida por AC-05 e INV-11), T-042 (explicabilidade), T-044 (exceções), T-046 e
+T-047 (passos 2 e 3 do roteiro), T-032/T-034/T-035 (auditoria, decisão e intervenção), T-025
+(CI). São exatamente esses itens que respondem à pergunta central do desafio.

@@ -32,6 +32,8 @@ resolvidas por decisão explícita, e não por improviso durante a implementaç�
 | D-19 | Dimensões padronizadas (seed e benchmark) | 00 Art. IX · 01 AC-06 · 02 §8 · 03 §1, §7 |
 | D-20 | Tipos de `hardViolations`, `status` e `EngineParams` | 02 §3, §6 |
 | D-21 | Portão único para T-001 e T-002 | CLAUDE.md · 04 Fase 0 |
+| D-22 | Regra de dominância na seleção do vencedor do portfólio | 00 Art. IX · 01 RF-09, AC-05 · 02 §5, §6 · 03 §3, §5, §9 |
+| D-23 | `/salas` somente-leitura; `/equipes` e `/restricoes` editáveis no essencial | 04 Fase 4 |
 
 ---
 
@@ -451,10 +453,83 @@ registrar que os itens 2 e 3 da definição de pronto não se aplicam a tarefas 
 **Motivo.** Uma definição de pronto que a primeira tarefa do backlog já não consegue cumprir
 ensina a equipe a ignorá-la.
 
+## D-22 — Regra de dominância na seleção do vencedor do portfólio
+
+**Problema.** D-03 afirmava que AC-05 passava a valer "por construção", mas isso só era
+verdade para `J`. O portfólio devolvia o `argmax J`, e `J` é uma soma ponderada: com peso 0,40
+em `A`, alocar uma equipe a menos entre 85 custa apenas 0,47 ponto, facilmente compensado por
+ganho em `O`, `P` ou `C`. O motor podia, legitimamente, escolher uma solução com `J` maior que
+deixasse **mais equipes sem sala** que a heurística ingênua que ele substitui.
+
+**Decisão.** A seleção do vencedor passa a ser restrita por uma regra de dominância:
+
+```
+elegíveis = { c ∈ candidatas : teamsAllocated(c) >= teamsAllocated(first-fit) }
+vencedor  = argmax_{c ∈ elegíveis} J(c)          // empate: menor k
+```
+
+O first-fit satisfaz a condição trivialmente, logo o conjunto elegível nunca é vazio. Se
+nenhuma outra candidata qualificar, o first-fit vence e o resultado registra
+`selectionNote: 'DOMINANCE_GUARD_ACTIVE'`.
+
+**Alternativa descartada.** Desempate lexicográfico — ordenar as candidatas primeiro por
+`teamsAllocated` e só depois por `J`.
+
+**Motivo.** O lexicográfico trocaria a função objetivo: `J` deixaria de decidir e viraria
+critério de segunda ordem, o que na prática significa aceitar qualquer perda de ocupação,
+proximidade e compacidade em troca de **uma única** equipe alocada a mais. A regra de
+dominância preserva `J` como objetivo único — ela atua apenas na seleção, filtrando o conjunto
+elegível, e dentro dele o melhor `J` continua vencendo. Evita-se trocar ocupação por alocação
+marginal, mantendo a garantia de não regressão.
+
+**Consequências.**
+
+- AC-05 volta a ser regra rígida de 100% em **duas** métricas: `J` e `teamsAllocated`. Apenas
+  `O` permanece estatístico — entre as elegíveis, o maior `J` ainda pode ter `O` menor.
+- Criada **INV-11**: o vencedor nunca aloca menos equipes que o candidato first-fit do mesmo
+  portfólio. É invariante, não teste comparativo — olha para dentro de uma única execução.
+- A frequência de `DOMINANCE_GUARD_ACTIVE` é publicada no log do CI: se a trava disparar com
+  frequência, a diversificação do portfólio não está agregando valor.
+- A garantia é **interna a um portfólio**. Ela não torna o motor monotônico entre entradas
+  diferentes, e por isso MR-01, MR-04 e MR-05 continuam estatísticas (D-04).
+- Justificativa de negócio registrada no Artigo IX: um sistema que substitui um processo
+  humano não pode, em nenhum cenário, deixar mais equipes sem sala do que o processo que ele
+  substitui. Otimalidade é aspiração; não regredir é obrigação.
+
+## D-23 — `/salas` somente-leitura; `/equipes` e `/restricoes` editáveis no essencial
+
+**Problema.** A Fase 4 com 2,5 dias consumiu a folga do Dia 7, deixando o fechamento sem
+reserva para atraso. Era preciso devolver meia diária cortando escopo de interface — mas sem
+tocar em nada que o roteiro de demonstração exija.
+
+**Decisão.**
+
+- **`/salas` vira listagem somente-leitura** sobre os dados de seed, com filtros por andar,
+  tipo e recursos. O CRUD completo de salas sai do escopo e vai para "trabalho futuro" no
+  README.
+- **`/equipes` e `/restricoes` permanecem editáveis**, mas só nos campos que a demonstração
+  usa: edição do `size` de uma equipe e toggle de ativação de restrição vêm **antes** de
+  qualquer formulário completo.
+
+**Alternativa descartada.** Cortar `/equipes` e `/restricoes` inteiros, tratando-os como CRUD
+acessório.
+
+**Motivo.** Os dois estão no caminho crítico da demonstração: o passo 2 do roteiro exige que
+um Coordenador de Setor altere a Equipe "Desenvolvimento A" de 38 para 42 pessoas, e o passo 3
+exige cadastrar `TEAM_PROXIMITY` e `SECTOR_SEPARATION`. Sem eles não há o que demonstrar. O
+cadastro de salas, em contrapartida, não aparece em nenhum passo — o prédio já existe no seed,
+que é exatamente o que se espera de um inventário físico.
+
+**Consequência.** Meia diária devolvida ao Dia 7 como folga.
+
 ---
 
 ## Decisões pendentes
 
 Nenhuma. As divergências levantadas na revisão de consistência de 2026-08-28 estão todas
-resolvidas por uma das entradas acima. Divergências novas devem entrar aqui como D-22 em
-diante, antes de virarem código.
+resolvidas por uma das entradas acima.
+
+**As especificações estão congeladas desde 2026-08-28.** A partir daqui, nenhuma mudança de
+spec ocorre sem emenda formal: uma entrada nova aqui (D-24 em diante) **e**, quando tocar a
+constituição, uma linha no Registro de emendas de `00-constitution.md`. Divergência
+encontrada durante a implementação não se resolve no código — volta para cá.

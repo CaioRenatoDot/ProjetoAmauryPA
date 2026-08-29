@@ -51,6 +51,12 @@ restrições aleatórias dentro de faixas realistas.
 | INV-08 | `0 ≤ score ≤ 100` e cada métrica componente ∈ [0, 1] — inclusive `O`, garantido pelo denominador por slot | RF-08 |
 | INV-09 | Toda alocação pinada aparece em `allocations` com exatamente a sala pinada | AC-10 |
 | INV-10 | Toda alocação tem `summary` não vazio, `decidingFactor` de enum válido, e o fator citado é o de maior diferença absoluta entre a escolhida e a segunda colocada | AC-11 |
+| INV-11 | O vencedor do portfólio nunca aloca menos equipes que o candidato first-fit **do mesmo portfólio** | AC-05 |
+
+INV-11 é invariante, não teste comparativo: ela olha para dentro de uma única execução — o
+vencedor contra a construção `k = 0` daquela mesma execução — e por isso vale em 100% dos
+cenários, garantida pela regra de dominância (D-22). Não confundir com o nível 3, que compara
+duas execuções distintas.
 
 INV-01 deixa de ser violável pela construção do motor, já que um slot recebe uma única equipe
 (D-01). Ela permanece na suíte porque a **sobrescrita manual** (RF-15) é capaz de produzir uma
@@ -154,17 +160,19 @@ em todas — sob o relógio constante de `TEST_PARAMS` o orçamento nunca dispar
 
 `tests/engine/baseline-comparison.test.ts`, 50 cenários:
 
-- **`J(portfólio) ≥ J(first-fit)` em 100% dos cenários (regra rígida, AC-05).** Isto é
-  garantido **por construção**: o first-fit é a construção `k = 0` do portfólio e o motor
-  devolve a de maior `J`. Falha aqui não é degradação de qualidade — é bug na seleção do
-  vencedor, e por isso a regra é rígida.
-- `O` e `teamsAllocated` da otimizada ≥ aos do first-fit em ≥ 90% dos cenários, desvio ≤ 1
-  equipe nos demais. **Não são garantidos por construção**: o portfólio maximiza `J`, e uma
-  solução com `J` maior pode, em princípio, alocar uma equipe a menos e compensar nos demais
-  componentes.
-- Registro do delta médio de `J` e da distribuição de `winningStart` (qual das `K`
-  construções venceu), impressos no log do CI como indicadores de qualidade. Se o first-fit
-  passar a vencer com frequência, o portfólio não está agregando nada e isso precisa aparecer.
+- **`J(portfólio) ≥ J(first-fit)` e `teamsAllocated(portfólio) ≥ teamsAllocated(first-fit)`
+  em 100% dos cenários (regra rígida, AC-05).** Ambas são garantidas **por construção**: o
+  first-fit é a construção `k = 0`, e a regra de dominância (D-22) restringe a seleção às
+  candidatas que não regridem em equipes alocadas. Falha aqui não é degradação de qualidade —
+  é bug na seleção do vencedor, e por isso a regra é rígida.
+- `O` da otimizada ≥ à do first-fit em ≥ 90% dos cenários. **Esta não é garantida por
+  construção**: entre as candidatas elegíveis, o motor maximiza `J`, e uma solução com `J`
+  maior pode ter `O` menor, compensando em `P`, `S` ou `C`.
+- Registro do delta médio de `J`, da distribuição de `winningStart` (qual das `K` construções
+  venceu) e da **frequência de `DOMINANCE_GUARD_ACTIVE`**, impressos no log do CI como
+  indicadores de qualidade. Se o first-fit passar a vencer com frequência, ou se a trava de
+  dominância disparar com frequência, o portfólio não está agregando nada — e isso precisa
+  aparecer antes de alguém perguntar.
 
 Esta é a resposta direta à pergunta 4 da demonstração ("como sabemos que uma nova versão
 não piorou a solução?"): o CI mede a solução otimizada contra uma referência estável a
@@ -245,7 +253,7 @@ porque encolhê-lo degrada a resolução da taxa de conformidade.
 | AC-02 | `invariants.test.ts › INV-02 nenhuma violação rígida` |
 | AC-03 | `invariants.test.ts › INV-05 toda alocação tem justificativa` |
 | AC-04 | `invariants.test.ts › INV-03, INV-06` |
-| AC-05 | `baseline-comparison.test.ts › portfólio nunca pontua abaixo do first-fit` |
+| AC-05 | `invariants.test.ts › INV-11 dominância sobre o first-fit` + `baseline-comparison.test.ts › portfólio nunca pontua abaixo do first-fit` |
 | AC-06 | `performance.test.ts › p95 abaixo de 3s` |
 | AC-07 | `metamorphic.test.ts › MR-07 determinismo` |
 | AC-08 | `api/runs.test.ts › auditoria imutável` |

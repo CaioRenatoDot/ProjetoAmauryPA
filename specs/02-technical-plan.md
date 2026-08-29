@@ -264,8 +264,29 @@ executa `K` construções gulosas **independentes** e devolve a de maior `J` (D-
 | 2 … K−1 | Ordenação padrão perturbada: `floor(n/10)` trocas de pares escolhidas pelo PRNG semeado |
 
 Padrão `K = 5`; perfil de testes `TEST_PARAMS` usa `K = 3`. Empate em `J` resolvido pelo
-menor `k`, o que mantém o determinismo. Como o first-fit é sempre uma das candidatas,
-`J(portfólio) ≥ J(first-fit)` vale **por construção** — é o que sustenta AC-05.
+menor `k`, o que mantém o determinismo.
+
+**Regra de dominância na seleção** (D-22). O vencedor não é o `argmax J` sobre todas as
+candidatas, e sim sobre as que não regridem em número de equipes alocadas:
+
+```
+elegíveis = { c ∈ candidatas : teamsAllocated(c) >= teamsAllocated(first-fit) }
+vencedor  = argmax_{c ∈ elegíveis} J(c)          // empate: menor k
+```
+
+O first-fit satisfaz a condição trivialmente, logo **o conjunto elegível nunca é vazio**. Se
+nenhuma outra candidata qualificar, o first-fit vence e o resultado registra
+`selectionNote: 'DOMINANCE_GUARD_ACTIVE'` — sinal de que a diversificação não produziu nada
+melhor naquele cenário, e um dado de qualidade a observar.
+
+`J` continua sendo a única função objetivo: a regra atua **apenas na seleção do vencedor**,
+não na avaliação das soluções. Com ela, `J(vencedor) ≥ J(first-fit)` e
+`teamsAllocated(vencedor) ≥ teamsAllocated(first-fit)` valem ambas **por construção** — é o
+que sustenta AC-05 e INV-11.
+
+A garantia é **interna a um portfólio**: o vencedor nunca é pior que o first-fit calculado
+sobre a mesma entrada. Ela não torna o motor monotônico entre entradas diferentes, e por isso
+MR-01, MR-04 e MR-05 continuam sendo assertivas estatísticas (D-04).
 
 Parada (Artigo II, D-02): `maxIterations` (padrão 200.000) limita o total de avaliações de
 candidatas `(equipe, slot)` somadas às `K` construções e é o **único limite com efeito sobre
@@ -370,6 +391,7 @@ Response (`AllocationResult`):
   "engineVersion": "allocation-engine-v1",
   "strategy": "PORTFOLIO",
   "winningStart": 1,
+  "selectionNote": null,
   "budgetExceeded": false,
   "score": 84.2,
   "metrics": { "A": 0.94, "O": 0.87, "P": 0.80, "S": 0.92, "C": 0.75,
