@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckCircle2, ShieldAlert, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -155,7 +156,8 @@ export function DialogoSobrescrita({
             >
               {revalidacao.violaRestricaoRigida ? (
                 <>
-                  <p className="font-semibold tracking-wide text-danger-foreground uppercase">
+                  <p className="text-danger-foreground flex items-center gap-1.5 font-semibold tracking-wide uppercase">
+                    <ShieldAlert className="size-4 shrink-0" aria-hidden />
                     Atenção: viola restrição rígida
                   </p>
                   <ul className="text-danger-foreground mt-1 space-y-0.5">
@@ -171,7 +173,8 @@ export function DialogoSobrescrita({
                   </p>
                 </>
               ) : (
-                <p className="text-success-foreground">
+                <p className="text-success-foreground flex items-center gap-1.5">
+                  <CheckCircle2 className="size-4 shrink-0" aria-hidden />
                   Nenhuma restrição rígida violada nesta sala.
                 </p>
               )}
@@ -201,6 +204,7 @@ export function DialogoSobrescrita({
           {/* Habilitado mesmo com violação: o que falta para confirmar é a
               justificativa, nunca a conformidade. */}
           <Button onClick={() => void confirmar()} disabled={!podeConfirmar}>
+            <User className="size-4" aria-hidden />
             {enviando ? "Registrando…" : "Confirmar sobrescrita"}
           </Button>
         </DialogFooter>
