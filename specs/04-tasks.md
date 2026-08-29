@@ -38,9 +38,9 @@ porque AC-10 depende dela; só a interface de pinagem continua cortável.
   `tests/api/seed-scenarios.test.ts`.
 - [x] **T-006** ⛔ `.github/workflows/ci.yml` mínimo (`npm ci` + `lint` + `typecheck` +
   `build`). Fazer o CI ficar verde **hoje**, com o projeto ainda vazio.
-  - [ ] Etapa **verificação de isolamento do motor**: o CI recria
-    `src/engine/__proof.ts` com as cinco importações proibidas (pacote, `import type`,
-    `next/*`, alias e caminho relativo), roda o lint e **reprova o build se o lint passar**.
+  - [x] Etapa **verificação de isolamento do motor**: o CI recria
+    `src/engine/__proof.ts` com as seis importações proibidas (pacote, `import type`,
+    `next/*`, alias, caminho relativo e client gerado), roda o lint e **reprova o build se o lint passar**.
     Apaga o arquivo em seguida. Uma regra de proteção verificada manualmente uma única vez
     pode ser afrouxada sem ninguém perceber — esta etapa é o Artigo I virando verificação
     contínua em vez de pontual.
