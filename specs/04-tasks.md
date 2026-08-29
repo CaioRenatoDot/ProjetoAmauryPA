@@ -164,19 +164,19 @@ funciona via `curl`, e `CurrentAllocation` reflete o run aceito.
 - [x] **T-044** ⛔ `/excecoes`: equipes não alocadas agrupadas pelos dois estados de
   infactibilidade, com motivo, causa e encaminhamento.
 - [x] **T-045** ⛔ `/comparacao`: antes × depois com variação percentual.
-- [ ] **T-046** ⛔ `/equipes` (CS) — edição do `size` de uma equipe, que é o passo 2 do
+- [x] **T-046** ⛔ `/equipes` (CS) — edição do `size` de uma equipe, que é o passo 2 do
   roteiro. Formulário completo de cadastro só depois disso, se sobrar tempo.
-- [ ] **T-047** ⛔ `/restricoes` (CG/CS) — cadastro de `TEAM_PROXIMITY` e
+- [x] **T-047** ⛔ `/restricoes` (CG/CS) — cadastro de `TEAM_PROXIMITY` e
   `SECTOR_SEPARATION` e toggle de ativação, que é o passo 3 do roteiro. Formulário genérico
   para os demais `kind` só depois disso.
 - [ ] **T-048** `/salas` (CG) — **listagem somente-leitura** sobre o seed, com filtros por
   andar, tipo e recursos. CRUD de salas está fora de escopo (D-23) e vai para "trabalho
   futuro" no README.
-- [ ] **T-049** ⛔ Ação de sobrescrita manual na tela de alocação, com revalidação em tempo
+- [x] **T-049** ⛔ Ação de sobrescrita manual na tela de alocação, com revalidação em tempo
   real, diálogo de justificativa e alerta de violação.
-- [ ] **T-050** `/auditoria` — histórico com filtros e detalhe da execução (parâmetros, pesos,
+- [x] **T-050** `/auditoria` — histórico com filtros e detalhe da execução (parâmetros, pesos,
   hash, `budgetExceeded`, `selectionNote`, decisão).
-- [ ] **T-051** `/monitoramento` — métricas do motor.
+- [x] **T-051** `/monitoramento` — métricas do motor.
 - [ ] **T-052** 🔻 Série temporal das últimas 20 execuções (RF-26).
 - [ ] **T-053** 🔻 **Interface** de pinagem de alocações (RF-17). O suporte a pinagem no
   motor é T-015 e **não é cortável** — AC-10 depende dele.

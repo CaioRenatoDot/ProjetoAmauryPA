@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PainelExplicabilidade } from "@/components/explicabilidade";
+import { DialogoSobrescrita } from "@/components/sobrescrita";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,8 @@ export default function AlocacaoPage() {
   const [carregando, setCarregando] = useState(false);
   const [decisao, setDecisao] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [sobrescrevendo, setSobrescrevendo] = useState<Allocation | null>(null);
+  const [avisoSobrescrita, setAvisoSobrescrita] = useState<string | null>(null);
 
   // Carrega a alocação vigente, se houver — a tela não nasce vazia depois de o
   // Coordenador já ter aceitado uma execução.
@@ -122,6 +125,25 @@ export default function AlocacaoPage() {
         </div>
       </div>
 
+      {avisoSobrescrita !== null && (
+        <Alert>
+          <AlertTitle>Intervenção registrada</AlertTitle>
+          <AlertDescription>
+            {avisoSobrescrita} Ela aparece no detalhe desta execução em <strong>Auditoria</strong>.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {sobrescrevendo !== null && runId !== null && (
+        <DialogoSobrescrita
+          alocacao={sobrescrevendo}
+          runId={runId}
+          aberto
+          aoFechar={() => setSobrescrevendo(null)}
+          aoConcluir={setAvisoSobrescrita}
+        />
+      )}
+
       {erro !== null && (
         <Alert variant="destructive">
           <AlertTitle>Erro</AlertTitle>
@@ -189,6 +211,7 @@ export default function AlocacaoPage() {
                         <th className="px-3 py-2 font-medium">Turno</th>
                         <th className="px-3 py-2 text-right font-medium">Ocup.</th>
                         <th className="px-3 py-2 font-medium">Justificativa</th>
+                        <th className="px-3 py-2" />
                       </tr>
                     </thead>
                     <tbody>
@@ -222,6 +245,18 @@ export default function AlocacaoPage() {
                               ) : (
                                 <span className="text-muted-foreground text-xs">tudo atendido</span>
                               )}
+                            </td>
+                            <td className="px-3 py-1.5 text-right">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={(ev) => {
+                                  ev.stopPropagation();
+                                  setSobrescrevendo(a);
+                                }}
+                              >
+                                Sobrescrever
+                              </Button>
                             </td>
                           </tr>
                         );
