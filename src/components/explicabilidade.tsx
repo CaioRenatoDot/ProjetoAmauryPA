@@ -1,8 +1,12 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { ArrowRight, Pin, TrendingDown } from "lucide-react";
+import { motion } from "motion/react";
+import { useAnimacaoPermitida } from "@/components/animacao";
+import { APARENCIA_CHECK } from "@/components/estado";
 import { Separator } from "@/components/ui/separator";
-import type { Allocation, ConstraintCheck } from "@/engine/types";
+import type { Allocation } from "@/engine/types";
+import { cn } from "@/lib/utils";
 
 // Painel de explicabilidade — T-042, RF-10 e RF-11.
 //
@@ -10,31 +14,7 @@ import type { Allocation, ConstraintCheck } from "@/engine/types";
 // status para que uma restrição flexível sacrificada tivesse onde ser
 // registrada; se na tela ela sair com a mesma cor e o mesmo ícone de "atendida",
 // o esforço se perde no último metro e o usuário lê conformidade onde houve
-// escolha.
-
-// As cores vêm dos TOKENS semânticos do tema, não de classes soltas: é o que
-// mantém a distinção PASS/NOT_MET legível também no modo escuro, onde amber
-// sobre fundo claro viraria texto ilegível.
-const ESTILO_CHECK: Record<
-  ConstraintCheck["status"],
-  { rotulo: string; classe: string; simbolo: string }
-> = {
-  PASS: {
-    rotulo: "atendida",
-    simbolo: "✓",
-    classe: "border-success/30 bg-success-surface text-success-foreground",
-  },
-  NOT_MET: {
-    rotulo: "não atendida",
-    simbolo: "!",
-    classe: "border-warning/45 bg-warning-surface text-warning-foreground",
-  },
-  NOT_APPLICABLE: {
-    rotulo: "não aplicável",
-    simbolo: "–",
-    classe: "border-border bg-muted/50 text-muted-foreground",
-  },
-};
+// escolha. Cor e ícone vêm de `estado.tsx`, um lugar só.
 
 const FATOR_LEGIVEL: Record<string, string> = {
   FIT: "melhor aproveitamento da sala",
@@ -52,15 +32,41 @@ function pct(v: number): string {
 }
 
 export function PainelExplicabilidade({ alocacao }: { alocacao: Allocation }) {
+  const animar = useAnimacaoPermitida();
   const e = alocacao.explanation;
   const sacrificadas = e.checks.filter((c) => c.status === "NOT_MET");
+  const aparenciaAlerta = APARENCIA_CHECK.NOT_MET;
+  const IconeAlerta = aparenciaAlerta.icone;
+  const fixada = e.decidingFactor === "PINNED";
+
+  // As barras comparam as rejeitadas ENTRE SI, não contra a escolhida: o motor
+  // não devolve o score da alocação vencedora, e inventar um valor para
+  // completar a escala seria dado fabricado (Artigo IV). O piso é a pior da
+  // lista porque comparar contra o zero absoluto achataria tudo — as boas
+  // candidatas ficam agrupadas no topo da faixa.
+  const scores = e.topAlternatives.map((a) => a.score);
+  const teto = scores.length === 0 ? 0 : Math.max(...scores);
+  const piso = scores.length === 0 ? 0 : Math.min(...scores);
+  const faixa = teto - piso;
+  const fracaoDe = (s: number) => (faixa === 0 ? 1 : 0.2 + 0.8 * ((s - piso) / faixa));
 
   return (
-    <div className="space-y-4 text-sm">
+    <motion.div
+      // Desliza da direita: o painel é consequência de um clique na tabela à
+      // esquerda, e o movimento diz de onde o conteúdo veio. A `key` faz a
+      // animação repetir a cada troca de seleção.
+      key={alocacao.teamId}
+      initial={animar ? { opacity: 0, x: 20 } : false}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      className="space-y-4 text-sm"
+    >
       <div>
-        <h3 className="text-base font-semibold text-balance">
-          {alocacao.teamName} <span className="text-muted-foreground font-normal">→</span> sala{" "}
-          {alocacao.roomCode}
+        <h3 className="flex flex-wrap items-center gap-1.5 text-base font-semibold text-balance">
+          {alocacao.teamName}
+          <ArrowRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
+          <span className="font-mono">sala {alocacao.roomCode}</span>
+          {fixada && <Pin className="text-primary size-4 shrink-0" aria-label="fixada" />}
         </h3>
         <p className="text-muted-foreground">
           {alocacao.teamSize} pessoas · capacidade {alocacao.capacity} · andar {alocacao.floor} ·
@@ -79,12 +85,12 @@ export function PainelExplicabilidade({ alocacao }: { alocacao: Allocation }) {
       {/* O aviso vem ANTES da lista: quem olha rápido precisa ver o que foi
           sacrificado sem ter de ler linha a linha. */}
       {sacrificadas.length > 0 && (
-        <div className="border-warning/45 bg-warning-surface text-warning-foreground rounded-md border p-3">
-          <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
-            <span aria-hidden>!</span>
+        <div className={cn("rounded-lg border p-3", aparenciaAlerta.classe)}>
+          <p className="rotulo-campo flex items-center gap-1.5 text-current!">
+            <IconeAlerta className="size-4 shrink-0" aria-hidden />
             Sacrificou {sacrificadas.length} restrição(ões) flexível(eis)
           </p>
-          <ul className="mt-1 space-y-0.5 text-sm">
+          <ul className="mt-1.5 space-y-0.5 text-sm">
             {sacrificadas.map((c, i) => (
               <li key={`${c.constraint}-${i}`}>
                 <span className="font-medium">{c.constraint}</span> — {c.detail}
@@ -95,26 +101,28 @@ export function PainelExplicabilidade({ alocacao }: { alocacao: Allocation }) {
       )}
 
       <div>
-        <h4 className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
-          Verificação das restrições
-        </h4>
+        <h4 className="rotulo-campo mb-2">Verificação das restrições</h4>
         <ul className="space-y-1">
           {e.checks.map((c, i) => {
-            const estilo = ESTILO_CHECK[c.status];
+            const ap = APARENCIA_CHECK[c.status];
+            const Icone = ap.icone;
             return (
-              <li
+              <motion.li
                 key={`${c.constraint}-${i}`}
-                className={`flex items-start gap-2 rounded-md border px-2 py-1.5 ${estilo.classe}`}
+                initial={animar ? { opacity: 0, x: 8 } : false}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.22, delay: 0.06 + i * 0.025 }}
+                className={cn("flex items-start gap-2 rounded-md border px-2 py-1.5", ap.classe)}
               >
-                <span className="font-mono text-xs leading-5 font-bold">{estilo.simbolo}</span>
+                <Icone className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span className="flex-1">
                   <span className="font-medium">{c.constraint}</span>
                   <span className="ml-1 text-xs opacity-75">({c.severity})</span>
-                  <span className="ml-2 text-xs tracking-wide uppercase">{estilo.rotulo}</span>
+                  <span className="ml-2 text-xs tracking-wide uppercase">{ap.rotulo}</span>
                   <br />
                   <span className="text-xs opacity-90">{c.detail}</span>
                 </span>
-              </li>
+              </motion.li>
             );
           })}
         </ul>
@@ -123,35 +131,78 @@ export function PainelExplicabilidade({ alocacao }: { alocacao: Allocation }) {
       <Separator />
 
       <div>
-        <h4 className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+        <h4 className="rotulo-campo mb-2 flex items-center gap-1.5">
+          <TrendingDown className="size-3.5" aria-hidden />
           Alternativas rejeitadas
-          {e.topAlternatives.length === 0 && (
-            <span className="text-muted-foreground ml-2 text-xs font-normal">
-              nenhuma — não havia outra sala viável
-            </span>
-          )}
         </h4>
-        {e.topAlternatives.length > 0 && (
-          <ul className="space-y-1">
-            {e.topAlternatives.map((a) => (
-              <li
+        {e.topAlternatives.length === 0 ? (
+          <p className="text-muted-foreground text-xs">nenhuma — não havia outra sala viável</p>
+        ) : (
+          // Lista comparativa: a barra transforma os scores em distância entre
+          // si, que é o que se quer ler — "perdeu por pouco" ou "nem chegou
+          // perto" —, e o número exato continua ao lado para quem confere.
+          <ul className="space-y-2">
+            {e.topAlternatives.map((a, i) => (
+              <ItemAlternativa
                 key={a.roomId}
-                className="flex items-baseline justify-between gap-3 border-b py-1"
-              >
-                <span>
-                  Sala {a.roomCode}{" "}
-                  <span className="text-muted-foreground text-xs">
-                    (capacidade {a.capacity}) — {a.reason}
-                  </span>
-                </span>
-                <Badge variant="outline" className="font-mono">
-                  {a.score.toFixed(1)}
-                </Badge>
-              </li>
+                rotulo={`Sala ${a.roomCode}`}
+                detalhe={`capacidade ${a.capacity} — ${a.reason}`}
+                score={a.score}
+                fracao={fracaoDe(a.score)}
+                melhorRejeitada={i === 0}
+                ordem={i}
+              />
             ))}
           </ul>
         )}
       </div>
-    </div>
+    </motion.div>
+  );
+}
+
+function ItemAlternativa({
+  rotulo,
+  detalhe,
+  score,
+  fracao,
+  melhorRejeitada,
+  ordem,
+}: {
+  rotulo: string;
+  detalhe: string;
+  score: number;
+  fracao: number;
+  /** A que chegou mais perto de vencer — merece o destaque da lista. */
+  melhorRejeitada?: boolean;
+  ordem: number;
+}) {
+  const animar = useAnimacaoPermitida();
+  return (
+    <li className="space-y-1">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className={cn("font-mono text-xs", melhorRejeitada === true && "font-semibold")}>
+          {rotulo} <span className="text-muted-foreground font-sans font-normal">{detalhe}</span>
+        </span>
+        <span
+          className={cn(
+            "numero-indicador text-xs",
+            melhorRejeitada === true ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
+          {score.toFixed(1)}
+        </span>
+      </div>
+      <div className="bg-muted h-1.5 overflow-hidden rounded-full">
+        <motion.div
+          className={cn(
+            "h-full rounded-full",
+            melhorRejeitada === true ? "bg-primary/70" : "bg-border",
+          )}
+          initial={animar ? { width: 0 } : false}
+          animate={{ width: `${fracao * 100}%` }}
+          transition={{ duration: 0.45, delay: 0.1 + ordem * 0.05, ease: [0.22, 1, 0.36, 1] }}
+        />
+      </div>
+    </li>
   );
 }
