@@ -48,10 +48,18 @@ const eslintConfig = [
                 // Banco de dados
                 "@prisma/client",
                 "@prisma/client/*",
+                "@prisma/*",
                 ".prisma",
                 ".prisma/*",
                 "prisma",
                 "prisma/*",
+                // O Prisma 7 gera o client como código-fonte em src/generated/prisma.
+                // Sem estes padrões, o caminho mais tentador de todos ficaria aberto:
+                // `import type { Room } from "@/generated/prisma"`.
+                "@/generated",
+                "@/generated/*",
+                "**/generated",
+                "**/generated/*",
                 // Camadas da aplicação, por alias
                 "@/app",
                 "@/app/*",
@@ -67,8 +75,21 @@ const eslintConfig = [
                 "**/components",
                 "**/components/*",
                 // Qualquer saída do diretório do motor por caminho relativo.
-                // O motor é plano (02-technical-plan.md §2): tudo que ele precisa
-                // está ao lado dele, e um "../" já significa acoplamento.
+                //
+                // O padrão é deliberadamente amplo: não lista alvos, barra toda
+                // subida de diretório. A premissa é que o motor é PLANO
+                // (02-technical-plan.md §2) — types, scoring, greedy, portfolio e
+                // diagnose vivem lado a lado, então nenhum import interno legítimo
+                // precisa de "../". Sob essa premissa, "../" só pode significar
+                // acoplamento com o resto da aplicação, e barrar tudo é mais seguro
+                // que enumerar alvos e esquecer um.
+                //
+                // Se um dia src/engine/ ganhar subpastas, um "../types" interno
+                // passa a ser legítimo e vai bater aqui. A correção nesse dia é
+                // TROCAR estes dois padrões por alvos nomeados
+                // ("../lib/*", "../app/*", "../components/*", ...).
+                // Nunca é adicionar eslint-disable: a linha desativada some do
+                // radar e leva o Artigo I junto.
                 "../*",
                 "../**",
               ],
@@ -86,7 +107,15 @@ const eslintConfig = [
   prettier,
 
   {
-    ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "coverage/**", "next-env.d.ts"],
+    ignores: [
+      "node_modules/**",
+      ".next/**",
+      "out/**",
+      "build/**",
+      "coverage/**",
+      "src/generated/**",
+      "next-env.d.ts",
+    ],
   },
 ];
 

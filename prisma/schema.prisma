@@ -1,0 +1,195 @@
+// Modelo de dados do SIGEC — deriva de 02-technical-plan.md §3 e 01-specification.md §3.
+//
+// Duas restrições do SQLite moldam este schema (nota de compatibilidade, não decisão
+// de arquitetura):
+//   1. não há enums nativos    → campos enumerados são String, validados por Zod na fronteira;
+//   2. não há listas escalares → coleções são String contendo JSON.
+// Os enums de verdade vivem em src/engine/types.ts, que é a fonte da verdade do domínio
+// (Artigo I: o motor não deriva tipos do banco).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ---------------------------------------------------------------------------
+// Domínio
+// ---------------------------------------------------------------------------
+
+model Sector {
+  id              String @id @default(cuid())
+  name            String @unique
+  coordinatorName String
+  // Total de funcionários do setor. Contexto exibido, NUNCA denominador de
+  // métrica de alocação (01-specification.md §1, D-11).
+  headcount       Int
+
+  teams         Team[]
+  reservedRooms Room[] @relation("SalasReservadas")
+}
+
+model Room {
+  id         String  @id @default(cuid())
+  code       String  @unique
+  floor      Int
+  capacity   Int
+  // MEETING | TRAINING | AUDITORIUM | LAB | PROJECT | COLLAB
+  type       String
+  // JSON: RoomResource[] — PROJECTOR, VIDEOCONF, WHITEBOARD, LAB_BENCH, HIGH_POWER, SOUND_SYSTEM
+  resources  String
+  accessible Boolean @default(false)
+  available  Boolean @default(true)
+
+  // Uma sala é reservada a no máximo UM setor; null = disponível a todos (D-12, RN-06).
+  reservedForSectorId String?
+  reservedForSector   Sector? @relation("SalasReservadas", fields: [reservedForSectorId], references: [id])
+
+  @@index([floor])
+  @@index([reservedForSectorId])
+}
+
+model Team {
+  id       String @id @default(cuid())
+  sectorId String
+  sector   Sector @relation(fields: [sectorId], references: [id])
+  name     String
+  size     Int
+  // MORNING | AFTERNOON | FULL_DAY — FULL_DAY ocupa os dois slots da sala (D-01)
+  shift    String
+  // JSON: RoomResource[]
+  requiredResources     String
+  requiresAccessibility Boolean @default(false)
+  preferredFloor        Int?
+  // 1 (mais alta) .. 5 (mais baixa)
+  priority              Int     @default(3)
+
+  @@index([sectorId])
+}
+
+model Constraint {
+  id String @id @default(cuid())
+  // MIN_CAPACITY | NO_TIME_CONFLICT | REQUIRE_RESOURCE | REQUIRE_ACCESSIBILITY |
+  // ALLOWED_FLOORS | ROOM_RESERVED | SECTOR_SEPARATION | TEAM_PROXIMITY | MAX_OCCUPANCY_RATIO
+  kind     String
+  // HARD | SOFT
+  severity String
+  // JSON: parâmetros específicos do kind
+  params   String
+  active   Boolean @default(true)
+
+  @@index([active])
+}
+
+// ---------------------------------------------------------------------------
+// Execução e auditoria — Artigo VII
+//
+// OptimizationRun, RunDecision e Override são APPEND-ONLY. A garantia não é
+// convenção da camada de dados: são triggers BEFORE UPDATE / BEFORE DELETE no
+// próprio SQLite, criadas na migração inicial. Ver o comentário sobre imutabilidade
+// em prisma/migrations/*/migration.sql.
+// ---------------------------------------------------------------------------
+
+model OptimizationRun {
+  id            String   @id @default(cuid())
+  createdAt     DateTime @default(now())
+  userId        String
+  userRole      String
+  engineVersion String
+  // SHA-256 do snapshot de entrada normalizado, com chaves ordenadas
+  inputHash     String
+
+  // JSON: seed, maxIterations, timeBudgetMs, K, now, pinnedAllocations E OS PESOS.
+  // Os pesos são constante do motor (D-15), mas ficam gravados aqui para que runs
+  // antigos permaneçam interpretáveis depois de uma mudança de ENGINE_VERSION.
+  params String
+
+  // PORTFOLIO | FIRST_FIT
+  strategy   String
+  isBaseline Boolean @default(false)
+  // SUCCESS = todas alocadas | PARTIAL = há não alocadas | FAILED = exceção (D-20)
+  status     String
+
+  teamsAnalyzed      Int
+  roomsAnalyzed      Int
+  teamsAllocated     Int
+  teamsUnallocated   Int
+  hardViolationCount Int   @default(0)
+  softViolations     Int   @default(0)
+  occupancy          Float
+  buildingOccupancy  Float
+  idleSeats          Int
+  score              Float
+
+  // Medida NA ROTA, não no motor (Artigo II, D-02)
+  durationMs     Int
+  budgetExceeded Boolean @default(false)
+  // null quando a seleção foi normal; DOMINANCE_GUARD_ACTIVE quando só o
+  // first-fit qualificou na regra de dominância (D-22)
+  selectionNote  String?
+
+  // JSON: AllocationResult completo
+  result String
+
+  overrides Override[]
+  decisions RunDecision[]
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([isBaseline])
+}
+
+model RunDecision {
+  id    String          @id @default(cuid())
+  runId String
+  run   OptimizationRun @relation(fields: [runId], references: [id])
+  // ACCEPTED | REJECTED
+  decision      String
+  userId        String
+  justification String?
+  createdAt     DateTime @default(now())
+
+  // Uma decisão por run. A segunda tentativa viola a unicidade e a rota
+  // traduz isso em 409 (02-technical-plan.md §6).
+  @@unique([runId])
+}
+
+model Override {
+  id    String          @id @default(cuid())
+  runId String
+  run   OptimizationRun @relation(fields: [runId], references: [id])
+
+  teamId     String
+  fromRoomId String?
+  toRoomId   String?
+  userId     String
+  // Obrigatória: override sem justificativa é rejeitado com 400 (RF-16)
+  justification           String
+  overridesHardConstraint Boolean  @default(false)
+  createdAt               DateTime @default(now())
+
+  @@index([runId])
+}
+
+// Ponteiro para o run vigente. ÚNICA tabela mutável do domínio de execução, e
+// isso não fere o Artigo VII: ela não guarda histórico. A sequência de qual run
+// esteve vigente e quando é reconstruível a partir de RunDecision (D-13).
+model CurrentAllocation {
+  id        String   @id @default("current")
+  runId     String
+  updatedAt DateTime @updatedAt
+  updatedBy String
+}
+
+model EngineError {
+  id        String   @id @default(cuid())
+  runId     String?
+  message   String
+  stack     String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

@@ -277,11 +277,11 @@ Esta tabela é entregável. Mantê-la atualizada é responsabilidade de quem alt
 ```
 checkout → setup-node 24 + cache npm → npm ci
    ↓
+npx prisma generate
+   ↓
 npm run lint
    ↓
 npm run typecheck        (tsc --noEmit)
-   ↓
-npx prisma generate
    ↓
 npm run test:unit        (engine: unitários + invariantes + metamórficos + baseline)
    ↓
@@ -297,6 +297,13 @@ upload de artefatos: relatório de cobertura + JSON do benchmark
 Regras: falha em qualquer etapa reprova o build; `main` protegida exigindo o workflow
 verde. O job de performance é `continue-on-error: false`, mas com 3 tentativas de retry
 para absorver ruído do runner compartilhado.
+
+> **Nota de posição do `prisma generate`.** O passo subiu para logo depois do `npm ci`,
+> antes de `lint` e `typecheck`. No Prisma 7 o client é gerado como **código-fonte
+> TypeScript** em `src/generated/prisma/`, dentro da árvore que o `tsc` compila: sem gerar
+> antes, o typecheck falha por módulo inexistente. Na ordem original o client vinha depois,
+> o que só funcionava quando ele morava em `node_modules`. Ajuste de arquitetura da
+> ferramenta, não mudança de decisão; não requer emenda formal.
 
 > **Nota de versão do Node.** O CI usa `setup-node 24`, alinhado ao Node local de
 > desenvolvimento. `package.json` declara `"engines": { "node": ">=24" }` e o `.nvmrc` fixa a

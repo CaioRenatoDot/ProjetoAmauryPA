@@ -26,13 +26,21 @@ porque AC-10 depende dela; só a interface de pinagem continua cortável.
 - [x] **T-003** ⛔ Regra de lint `no-restricted-imports` proibindo `src/engine/**` de
   importar `app/`, `lib/`, `next/*`, `@prisma/client` (Artigo I). Cobre alias, caminho
   relativo e `import type` — verificado com arquivo de prova descartável.
-- [ ] **T-004** ⛔ Schema Prisma completo (`02-technical-plan.md` §3), incluindo
-  `RunDecision` e `CurrentAllocation` + `prisma migrate dev`.
+- [x] **T-004** ⛔ Schema Prisma completo (`02-technical-plan.md` §3), incluindo
+  `RunDecision` e `CurrentAllocation` + `prisma migrate dev`. Imutabilidade do Artigo VII
+  garantida por triggers SQLite `BEFORE UPDATE`/`BEFORE DELETE`, não por convenção da
+  camada de dados.
 - [ ] **T-005** ⛔ `prisma/seed.ts` com PRNG semeado: 110 salas, 8 setores, 85 equipes,
   12 restrições, incluindo a Equipe Delta de 92 pessoas e ao menos um caso que produza
   `EXHAUSTED_DURING_CONSTRUCTION`.
 - [ ] **T-006** ⛔ `.github/workflows/ci.yml` mínimo (`npm ci` + `lint` + `typecheck` +
   `build`). Fazer o CI ficar verde **hoje**, com o projeto ainda vazio.
+  - [ ] Etapa **verificação de isolamento do motor**: o CI recria
+    `src/engine/__proof.ts` com as cinco importações proibidas (pacote, `import type`,
+    `next/*`, alias e caminho relativo), roda o lint e **reprova o build se o lint passar**.
+    Apaga o arquivo em seguida. Uma regra de proteção verificada manualmente uma única vez
+    pode ser afrouxada sem ninguém perceber — esta etapa é o Artigo I virando verificação
+    contínua em vez de pontual.
 
 **Portão 0:** T-001 e T-002 compartilham um único portão (D-21) — os itens 2 e 3 da definição
 de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` local e CI verdes;
@@ -116,7 +124,10 @@ referência para detectar regressão.
   `GET /api/metrics` (excluindo baseline).
 - [ ] **T-038** ⛔ `tests/api/` conforme §8 da estratégia de testes (AC-08, AC-09, AC-12,
   AC-13).
-  - [ ] Remover `--passWithNoTests` do script `test:api`.
+  - [x] Remover `--passWithNoTests` do script `test:api` — feito em T-004, quando
+    `tests/api/immutability.test.ts` passou a existir.
+  - [ ] O restante de §8: as demais rotas. A parte de imutabilidade (AC-08) já está
+    coberta por `immutability.test.ts`, escrita em T-004.
 
 **Portão 3:** `test:api` verde no CI; fluxo otimizar → auditar → decidir → sobrescrever
 funciona via `curl`, e `CurrentAllocation` reflete o run aceito.
