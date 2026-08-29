@@ -34,6 +34,10 @@ uma emenda à spec, que eu aprovo.
   por `params.clock`, e só marca `budgetExceeded`.
 - A unidade de alocação é o **slot** `(sala, turno)`, e um slot recebe **uma única equipe**.
   Capacidade sobrando não autoriza dividir o slot. `FULL_DAY` ocupa os dois slots da sala.
+- `noUncheckedIndexedAccess` está ligado: todo acesso indexado é `T | undefined`. Trate o
+  `undefined` explicitamente — `if (!slot) continue`, valor padrão na desestruturação, ou uma
+  função auxiliar que lança com mensagem útil. **Não use `!` para calar o compilador**: isso
+  devolve exatamente o risco que a flag existe para eliminar.
 - Toda ordenação termina com desempate por `id` ascendente. Sem isso o determinismo cai e
   metade da suíte de testes perde o sentido.
 - Restrição `HARD` filtra candidatas antes do score. Nunca vira penalidade. As estáticas são

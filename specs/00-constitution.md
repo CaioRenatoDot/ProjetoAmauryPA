@@ -164,6 +164,7 @@ descartada e motivo. Este registro guarda apenas o que tocou a constituição.
 | 2026-08-28 | VII | Imutabilidade sem exceção; `decision`/`decidedAt` saem do run e viram tabela `RunDecision` append-only; `CurrentAllocation` declarada como ponteiro, não histórico | O plano §3 abria exceção de `UPDATE` que contradizia o teste "nenhum `UPDATE` é aceito" (D-09, D-13) |
 | 2026-08-28 | IX | Removidas as dimensões específicas ("87 equipes e 108 salas"); acrescentada a regra de que relações monotônicas são assertivas estatísticas com limiar e tolerância versionados | As dimensões divergiam entre quatro documentos, e MR-01/04/05 exigiam do guloso uma monotonicidade que ele não tem (D-19, D-04) |
 | 2026-08-28 | IX | Acrescentada a garantia mínima absoluta: o vencedor do portfólio nunca aloca menos equipes que o first-fit da mesma execução | O portfólio maximizava só `J`, e uma solução de `J` maior podia alocar uma equipe a menos — um sistema que substitui processo humano não pode regredir no indicador central (D-22) |
+| 2026-08-28 | I | `noUncheckedIndexedAccess` obrigatório no `tsconfig.json`; acesso indexado exige tratamento explícito de `undefined`, e o operador `!` é proibido para silenciá-lo | `strict` puro não protege índice fora de faixa, e o motor indexa slots e candidatas intensamente; ligada com `src/engine/` ainda vazio, quando o custo é zero (D-24) |
 
 **Congelamento.** As especificações estão congeladas desde 2026-08-28. Nenhuma mudança de
 spec ocorre sem emenda formal registrada em `05-decisoes-arquiteturais.md` **e** neste

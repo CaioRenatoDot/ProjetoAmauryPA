@@ -31,5 +31,8 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "description": "Sistema Inteligente de Gestão e Otimização de Espaços Corporativos"
+  "description": "Sistema Inteligente de Gestão e Otimização de Espaços Corporativos",
+  "engines": {
+    "node": ">=24"
+  }
 }

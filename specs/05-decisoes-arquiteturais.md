@@ -34,6 +34,7 @@ resolvidas por decisão explícita, e não por improviso durante a implementaç�
 | D-21 | Portão único para T-001 e T-002 | CLAUDE.md · 04 Fase 0 |
 | D-22 | Regra de dominância na seleção do vencedor do portfólio | 00 Art. IX · 01 RF-09, AC-05 · 02 §5, §6 · 03 §3, §5, §9 |
 | D-23 | `/salas` somente-leitura; `/equipes` e `/restricoes` editáveis no essencial | 04 Fase 4 |
+| D-24 | `noUncheckedIndexedAccess` ligado desde o andaime | 00 Art. I · CLAUDE.md · `tsconfig.json` |
 
 ---
 
@@ -521,6 +522,38 @@ cadastro de salas, em contrapartida, não aparece em nenhum passo — o prédio 
 que é exatamente o que se espera de um inventário físico.
 
 **Consequência.** Meia diária devolvida ao Dia 7 como folga.
+
+## D-24 — `noUncheckedIndexedAccess` ligado desde o andaime
+
+**Problema.** `strict: true` não protege contra acesso a índice fora de faixa: em TypeScript
+estrito, `slots[i]` continua tipado como `Slot`, e não `Slot | undefined`. O motor indexa
+slots, candidatas, andares e listas de alternativas de forma intensiva — é o padrão de acesso
+dominante em `greedy.ts`, `portfolio.ts` e `scoring.ts`. Sem a flag, um índice fora de faixa
+não aparece na compilação: aparece em runtime, como `undefined` propagado silenciosamente
+para dentro de um score ou de uma explicação, e o resultado é uma alocação errada que passa no
+schema Zod porque tem a forma certa.
+
+**Decisão.** Ligar `noUncheckedIndexedAccess` em `tsconfig.json`, junto com `strict: true`.
+Todo acesso indexado passa a render `T | undefined` e exige tratamento explícito.
+
+**Alternativa descartada.** Ligar depois, quando o motor estivesse pronto e o custo fosse
+mensurável.
+
+**Motivo do momento.** `src/engine/` está vazio. Ligar a flag agora custa zero: não há um
+único acesso indexado no repositório. Ligá-la depois significaria revisar cada indexação de um
+motor pronto sob pressão de prazo — e, na prática, significaria não ligar, ou ligar
+"resolvendo" cada erro com `!`, que é o pior dos dois mundos: o custo da migração sem o
+benefício da verificação.
+
+**Como aplicar.** Trate o `undefined` explicitamente — `if (!slot) continue`, desestruturação
+com valor padrão, ou uma função auxiliar que lança com mensagem útil. **O operador `!` é
+proibido para silenciar esta flag:** ele reintroduz exatamente o risco que a flag existe para
+eliminar. Se um índice é comprovadamente válido, isso deve estar expresso em código que o
+compilador entenda, não em uma asserção que ele é obrigado a acreditar.
+
+**Consequência.** Some-se ao Artigo I: o motor é puro *e* não confia em índices. As duas
+regras servem ao mesmo fim — tornar o comportamento do motor derivável do código, sem precisar
+executá-lo para descobrir o que acontece.
 
 ---
 

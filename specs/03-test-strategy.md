@@ -270,7 +270,7 @@ Esta tabela é entregável. Mantê-la atualizada é responsabilidade de quem alt
 `.github/workflows/ci.yml`, disparado em `push` e `pull_request`:
 
 ```
-checkout → setup-node 20 + cache npm → npm ci
+checkout → setup-node 24 + cache npm → npm ci
    ↓
 npm run lint
    ↓
@@ -292,6 +292,11 @@ upload de artefatos: relatório de cobertura + JSON do benchmark
 Regras: falha em qualquer etapa reprova o build; `main` protegida exigindo o workflow
 verde. O job de performance é `continue-on-error: false`, mas com 3 tentativas de retry
 para absorver ruído do runner compartilhado.
+
+> **Nota de versão do Node.** O CI usa `setup-node 24`, alinhado ao Node local de
+> desenvolvimento. `package.json` declara `"engines": { "node": ">=24" }` e o `.nvmrc` fixa a
+> versão, para que máquina e runner não divirjam. Isto é ajuste de compatibilidade de
+> ambiente, não decisão de arquitetura — não requer emenda formal.
 
 O passo `test:unit` imprime, além do resultado, os **indicadores de qualidade** que não
 reprovam o build mas evidenciam degradação entre versões: taxa de conformidade de cada
