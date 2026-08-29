@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   allocationSchema,
+  constraintCheckSchema,
   constraintSchema,
   explanationSchema,
   unallocatedTeamSchema,
@@ -17,7 +18,15 @@ import {
 
 const explicacao: Explanation = {
   summary: "Melhor equilíbrio entre ocupação (93%) e proximidade com Desenvolvimento B.",
-  checks: [{ constraint: "MIN_CAPACITY", status: "PASS", detail: "42 ≤ 45" }],
+  checks: [
+    { constraint: "MIN_CAPACITY", severity: "HARD", status: "PASS", detail: "42 ≤ 45" },
+    {
+      constraint: "TEAM_PROXIMITY",
+      severity: "SOFT",
+      status: "NOT_MET",
+      detail: "Desenvolvimento B ficou no andar 3; diferença de 4 andares.",
+    },
+  ],
   alternativesEvaluated: 5,
   topAlternatives: [
     { roomId: "r-802", roomCode: "802", capacity: 50, score: 71.2, reason: "ocupação 84%" },
@@ -71,13 +80,52 @@ describe("explanationSchema — AC-03", () => {
     expect(explanationSchema.safeParse(quatro).success).toBe(false);
   });
 
-  it("rejeita status FAIL numa checagem", () => {
-    // Restrição rígida violada não vira justificativa, vira hardViolations (Artigo III).
+  it("rejeita status inventado", () => {
     const comFail = {
       ...explicacao,
-      checks: [{ constraint: "MIN_CAPACITY", status: "FAIL", detail: "50 > 45" }],
+      checks: [{ constraint: "MIN_CAPACITY", severity: "HARD", status: "FAIL", detail: "50 > 45" }],
     };
     expect(explanationSchema.safeParse(comFail).success).toBe(false);
+  });
+});
+
+describe("constraintCheckSchema — D-27", () => {
+  it("aceita NOT_MET em restrição SOFT", () => {
+    // O caso normal: a alocação sacrificou uma preferência e diz isso.
+    const check = {
+      constraint: "TEAM_PROXIMITY",
+      severity: "SOFT",
+      status: "NOT_MET",
+      detail: "Desenvolvimento B ficou no andar 3.",
+    };
+    expect(constraintCheckSchema.safeParse(check).success).toBe(true);
+  });
+
+  it("rejeita NOT_MET em restrição HARD (Artigo III)", () => {
+    const check = {
+      constraint: "MIN_CAPACITY",
+      severity: "HARD",
+      status: "NOT_MET",
+      detail: "50 > 45",
+    };
+    const r = constraintCheckSchema.safeParse(check);
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toContain("hardViolations");
+  });
+
+  it("uma proximidade quebrada não pode se disfarçar de NOT_APPLICABLE", () => {
+    // Este é o furo que D-27 fechou: os dois passam no schema isoladamente, mas
+    // agora existe o status honesto, e INV-12 cobra a coerência com softViolations.
+    const disfarce = {
+      constraint: "TEAM_PROXIMITY",
+      severity: "SOFT",
+      status: "NOT_APPLICABLE",
+      detail: "—",
+    };
+    const honesto = { ...disfarce, status: "NOT_MET" };
+    expect(constraintCheckSchema.safeParse(disfarce).success).toBe(true);
+    expect(constraintCheckSchema.safeParse(honesto).success).toBe(true);
+    expect(honesto.status).toBe("NOT_MET");
   });
 });
 

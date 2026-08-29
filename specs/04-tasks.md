@@ -62,10 +62,10 @@ de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` loc
   `decidingFactor` e `constraintKind`. **Slot `(sala, turno)` é o tipo central.**
 - [x] **T-011** ⛔ Schemas Zod correspondentes em `engine/schema.ts` (validação de saída —
   AC-03) e validação dos pesos (soma = 1 ± 1e-6 — D-15).
-- [ ] **T-012** ⛔ `engine/random.ts`: PRNG mulberry32 semeado + `shuffle` determinístico.
+- [x] **T-012** ⛔ `engine/random.ts`: PRNG mulberry32 semeado + `shuffle` determinístico.
   Teste unitário: mesma seed ⇒ mesma sequência.
-  - [ ] Trocar a cópia local do mulberry32 em `prisma/seed.ts` por um import desta
-    versão canônica.
+  - [x] Trocar a cópia local do mulberry32 em `prisma/seed.ts` por um import desta
+    versão canônica — verificado que o hash dos dados de seed não mudou.
 - [ ] **T-013** ⛔ `engine/constraints.ts`: um avaliador por `kind`, assinatura uniforme
   `(team, room, state, constraint) => CheckResult`, **separados em estáticos e dinâmicos**
   (D-07). Testes unitários por avaliador.

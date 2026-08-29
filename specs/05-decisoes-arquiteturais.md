@@ -37,6 +37,7 @@ resolvidas por decisão explícita, e não por improviso durante a implementaç�
 | D-24 | `noUncheckedIndexedAccess` ligado desde o andaime | 00 Art. I · CLAUDE.md · `tsconfig.json` |
 | D-25 | Imutabilidade por trigger no banco, não por convenção da camada de dados | 00 Art. VII · 02 §3 · 03 §8 · `prisma/migrations/*/migration.sql` |
 | D-26 | A regra do Artigo I cobre o client gerado em `src/generated` | 00 Art. I · CLAUDE.md · `eslint.config.mjs` |
+| D-27 | `NOT_MET` na justificativa: restrição SOFT sacrificada tem onde ser registrada | 00 Art. V · 01 RF-10, RF-11, AC-11 · 03 §3 · `engine/types.ts`, `engine/schema.ts` |
 
 ---
 
@@ -626,6 +627,56 @@ conversão acontece na fronteira, em `lib/mappers.ts` (T-030).
 
 **Verificação.** Provado com arquivo descartável em `src/engine/`: dois erros de lint, um
 pelo alias e um pelo caminho relativo, ambos em `import type`.
+
+## D-27 — `NOT_MET`: a restrição flexível sacrificada tem onde ser registrada
+
+**Problema.** O `status` de `ConstraintCheck` admitia apenas `PASS` e `NOT_APPLICABLE`.
+Recusar um estado de "violada" está certo para restrições **rígidas** — Artigo III: uma
+alocação que viola `HARD` não pode ser produzida, então não tem justificativa a dar.
+
+Mas restrições **flexíveis** podem não ser atendidas e a alocação acontece assim mesmo. É o
+caso normal, não a exceção: `softViolations` existe no contrato exatamente por isso. Com o
+enum anterior, uma `TEAM_PROXIMITY` quebrada só tinha dois destinos, ambos falsos:
+
+1. virar `NOT_APPLICABLE`, afirmando que a restrição não incidia — mentira;
+2. sumir da lista de checks — pior ainda, porque o Coordenador Geral lê "todas as
+   restrições atendidas" numa alocação que quebrou justamente o que o setor pediu.
+
+Os dois violam o Artigo V. E é o tipo específico de silêncio que a explicabilidade existe
+para impedir: a justificativa informava o que se ganhou e omitia o que se sacrificou.
+
+**Decisão.**
+
+- `status` passa a ser `PASS | NOT_MET | NOT_APPLICABLE`.
+- `ConstraintCheck` ganha o campo `severity` — sem ele o schema não teria como validar a
+  regra abaixo, porque `constraint` sozinho não diz a severidade (`ALLOWED_FLOORS` é HARD ou
+  SOFT conforme a configuração).
+- `superRefine` no Zod: **`NOT_MET` só é aceito com `severity: "SOFT"`**. `NOT_MET` em
+  restrição `HARD` é impossível por schema, então o Artigo III permanece intacto.
+- **RF-11**: quando houver restrição flexível `NOT_MET`, a frase-resumo precisa mencioná-la.
+  Refletido em AC-11.
+- **INV-12**: consistência entre os checks `NOT_MET` e a contagem de `softViolations`.
+
+**Alternativa descartada.** Manter os dois estados e registrar as violações flexíveis apenas
+no agregado `softViolations` do resultado.
+
+**Motivo.** O agregado responde "quantas restrições flexíveis foram sacrificadas no total",
+que é uma pergunta de dashboard. A pergunta da explicabilidade é outra: "o que **esta**
+alocação sacrificou, e por quê". Um número global não permite ao Coordenador Geral avaliar
+uma recomendação específica — que é o que o Artigo VI pressupõe quando diz que a decisão
+final é humana.
+
+**Consequência.** O schema passa a tornar **impossível** uma alocação afirmar conformidade
+que não tem: ou a restrição está `PASS`, ou está `NOT_MET` e a frase-resumo a cita, ou está
+`NOT_APPLICABLE` e o teste de consistência cobra a coerência com `softViolations`. É essa a
+resposta à pergunta "como vocês sabem que a explicabilidade é honesta?" — a garantia é
+estrutural, não editorial.
+
+**Nota sobre INV-12.** É consistência **de conjunto**, não de contagem. Uma
+`TEAM_PROXIMITY(A, B)` não atendida é uma violação só, mas aparece como `NOT_MET` nas
+justificativas das duas equipes: somar os checks daria 2. A recíproca também tem ressalva —
+uma proximidade entre duas equipes ambas não alocadas é violada sem ter justificativa onde
+constar.
 
 ---
 

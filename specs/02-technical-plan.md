@@ -404,12 +404,12 @@ Response (`AllocationResult`):
       "roomId": "r-704", "roomCode": "704", "floor": 7, "capacity": 45, "shift": "FULL_DAY",
       "occupancy": 0.933,
       "explanation": {
-        "summary": "Melhor equilíbrio entre ocupação (93%) e proximidade com Desenvolvimento B.",
+        "summary": "Melhor ocupação disponível (93%); em troca, abriu mão da proximidade com Desenvolvimento B.",
         "checks": [
-          { "constraint": "MIN_CAPACITY", "status": "PASS", "detail": "42 ≤ 45" },
-          { "constraint": "REQUIRE_RESOURCE", "status": "PASS", "detail": "PROJECTOR, VIDEOCONF presentes" },
-          { "constraint": "ALLOWED_FLOORS", "status": "PASS", "detail": "andar 7 ∈ {7,8,9}" },
-          { "constraint": "TEAM_PROXIMITY", "status": "PASS", "detail": "Desenvolvimento B no andar 7" }
+          { "constraint": "MIN_CAPACITY", "severity": "HARD", "status": "PASS", "detail": "42 ≤ 45" },
+          { "constraint": "REQUIRE_RESOURCE", "severity": "HARD", "status": "PASS", "detail": "PROJECTOR, VIDEOCONF presentes" },
+          { "constraint": "ALLOWED_FLOORS", "severity": "HARD", "status": "PASS", "detail": "andar 7 ∈ {7,8,9}" },
+          { "constraint": "TEAM_PROXIMITY", "severity": "SOFT", "status": "NOT_MET", "detail": "Desenvolvimento B no andar 3; diferença de 4 andares" }
         ],
         "alternativesEvaluated": 5,
         "topAlternatives": [

@@ -13,6 +13,7 @@
 
 import { z } from "zod";
 import {
+  CHECK_STATUSES,
   CONSTRAINT_KINDS,
   DECIDING_FACTORS,
   INFEASIBILITY_STATES,
@@ -29,6 +30,7 @@ import {
   type AllocationInput,
   type AllocationResult,
   type Constraint,
+  type ConstraintCheck,
   type Explanation,
   type Room,
   type Sector,
@@ -183,13 +185,41 @@ export const slotSchema = z.object({
   shift: slotShiftSchema,
 }) satisfies z.ZodType<Slot>;
 
-export const constraintCheckSchema = z.object({
-  constraint: constraintKindSchema,
-  // Sem "FAIL": uma restrição rígida violada não vira justificativa, vira
-  // `hardViolations` (Artigo III).
-  status: z.enum(["PASS", "NOT_APPLICABLE"]),
-  detail: z.string().min(1),
-});
+export const checkStatusSchema = z.enum(CHECK_STATUSES);
+
+/**
+ * O ponto em que a explicabilidade deixa de poder mentir (D-27).
+ *
+ * `NOT_MET` registra uma restrição SOFT que a alocação sacrificou — sem esse
+ * status, uma `TEAM_PROXIMITY` quebrada só teria dois destinos, ambos falsos:
+ * virar `NOT_APPLICABLE`, afirmando que não se aplicava, ou sumir da lista,
+ * deixando o Coordenador Geral ler "tudo atendido" numa alocação que quebrou o
+ * que o setor pediu.
+ *
+ * O `superRefine` fecha o outro lado: `NOT_MET` em restrição `HARD` é
+ * impossível por schema, então o Artigo III continua inviolável. Uma alocação
+ * não consegue afirmar conformidade que não tem, nem confessar violação que não
+ * poderia ter cometido.
+ */
+export const constraintCheckSchema = z
+  .object({
+    constraint: constraintKindSchema,
+    severity: severitySchema,
+    status: checkStatusSchema,
+    detail: z.string().min(1),
+  })
+  .superRefine((c, ctx) => {
+    if (c.status === "NOT_MET" && c.severity === "HARD") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["status"],
+        message:
+          `A restrição ${c.constraint} é HARD e não pode aparecer como NOT_MET: ` +
+          "restrição rígida filtra candidatas antes do score e nunca é sacrificada " +
+          "(Artigo III). Se ela foi violada, o lugar é hardViolations.",
+      });
+    }
+  }) satisfies z.ZodType<ConstraintCheck>;
 
 export const rejectedAlternativeSchema = z.object({
   roomId: idNaoVazio,

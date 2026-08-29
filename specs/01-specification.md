@@ -136,11 +136,16 @@ fica sem sala (RF-12).
 
 ### Explicabilidade
 - **RF-10** Ao selecionar uma recomendação, o usuário vê: capacidade da sala, tamanho da
-  equipe, ocupação prevista, verificação item a item de cada restrição aplicável (atendida
-  / não aplicável), número de alternativas avaliadas, as 3 melhores alternativas rejeitadas
-  com seus scores, e uma frase-resumo do motivo da escolha.
+  equipe, ocupação prevista, verificação item a item de cada restrição aplicável, número de
+  alternativas avaliadas, até as 3 melhores alternativas rejeitadas com seus scores, e uma
+  frase-resumo do motivo da escolha. Cada verificação tem um de três estados:
+  **atendida** (`PASS`), **não atendida** (`NOT_MET`) ou **não aplicável**
+  (`NOT_APPLICABLE`). `NOT_MET` só existe para restrições `SOFT` — uma restrição rígida
+  não atendida não produz alocação (Artigo III).
 - **RF-11** A frase-resumo é derivada dos dados (qual componente do score decidiu), não um
-  texto fixo.
+  texto fixo. **Quando houver restrição flexível não atendida, a frase precisa mencioná-la:**
+  uma justificativa que informa o que ganhou e omite o que foi sacrificado não é
+  justificativa.
 
 ### Exceções
 - **RF-12** Equipes não alocadas aparecem em uma área dedicada com: equipe, setor, tamanho,
@@ -237,7 +242,7 @@ Cada critério é verificado por teste automatizado (rastreabilidade em `03-test
 | **AC-08** | 100% das execuções geram registro de auditoria com versão do motor, autor, parâmetros e hash de entrada; nenhum registro é alterável após criação. | Teste de integração da API |
 | **AC-09** | Toda sobrescrita manual gera registro com valor anterior, valor novo, autor e justificativa. | Teste de integração da API |
 | **AC-10** | Uma alocação pinada nunca muda de sala: em toda execução com `pinnedAllocations`, cada par pinado aparece intacto em `allocations`. | Invariante sobre cenários gerados |
-| **AC-11** | 100% das alocações têm `summary` não vazio e coerente com `decidingFactor` — o fator citado na frase é o termo que efetivamente decidiu a escolha. | Invariante sobre cenários gerados |
+| **AC-11** | 100% das alocações têm `summary` não vazio e coerente com `decidingFactor` — o fator citado na frase é o termo que efetivamente decidiu a escolha —, e toda alocação com restrição flexível `NOT_MET` a menciona na frase (D-27). | Invariante sobre cenários gerados |
 | **AC-12** | A comparação devolve exatamente o mesmo conjunto de métricas para os dois runs, sem campo ausente ou nulo em um lado só. | Teste de integração da API |
 | **AC-13** | As métricas de observabilidade (RF-25, RF-26) excluem runs de baseline. | Teste de integração da API |
 

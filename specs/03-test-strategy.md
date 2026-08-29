@@ -52,6 +52,13 @@ restrições aleatórias dentro de faixas realistas.
 | INV-09 | Toda alocação pinada aparece em `allocations` com exatamente a sala pinada | AC-10 |
 | INV-10 | Toda alocação tem `summary` não vazio, `decidingFactor` de enum válido, e o fator citado é o de maior diferença absoluta entre a escolhida e a segunda colocada | AC-11 |
 | INV-11 | O vencedor do portfólio nunca aloca menos equipes que o candidato first-fit **do mesmo portfólio** | AC-05 |
+| INV-12 | Nenhum check `NOT_MET` incide sobre restrição `HARD`; toda restrição SOFT marcada `NOT_MET` está contada em `softViolations`; e toda restrição contada em `softViolations` que envolva ao menos uma equipe alocada aparece como `NOT_MET` na justificativa dessa equipe | AC-03, D-27 |
+
+INV-12 é uma consistência **de conjunto**, não de contagem. Igualdade simples não
+funcionaria: uma `TEAM_PROXIMITY(A, B)` não atendida é **uma** violação, mas aparece como
+`NOT_MET` na justificativa das duas equipes — somar os checks daria 2. A cláusula final tem a
+ressalva "que envolva ao menos uma equipe alocada" porque uma proximidade entre duas equipes
+ambas não alocadas é violada sem ter justificativa onde constar.
 
 INV-11 é invariante, não teste comparativo: ela olha para dentro de uma única execução — o
 vencedor contra a construção `k = 0` daquela mesma execução — e por isso vale em 100% dos

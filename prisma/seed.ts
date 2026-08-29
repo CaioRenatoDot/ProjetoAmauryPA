@@ -1,6 +1,13 @@
 import "dotenv/config";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "../src/generated/prisma/client";
+// O PRNG canônico vive no motor (T-012). O seed o importa em vez de duplicar o
+// algoritmo: se a implementação mudar, os dados de demonstração mudam junto.
+import {
+  intBetween as intBetweenCanonico,
+  mulberry32,
+  pick as pickCanonico,
+} from "../src/engine/random";
 
 // ---------------------------------------------------------------------------
 // Seed determinístico do SIGEC — 02-technical-plan.md §8.
@@ -21,29 +28,12 @@ import { PrismaClient } from "../src/generated/prisma/client";
 
 const SEED = 20260101;
 
-// Cópia local do mulberry32. T-012 cria a versão canônica em engine/random.ts;
-// quando existir, este arquivo deve importá-la em vez de duplicar o algoritmo.
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const rnd = mulberry32(SEED);
 
-function pick<T>(arr: readonly T[]): T {
-  const v = arr[Math.floor(rnd() * arr.length)];
-  if (v === undefined) throw new Error("pick sobre lista vazia");
-  return v;
-}
-
-function intBetween(min: number, max: number): number {
-  return min + Math.floor(rnd() * (max - min + 1));
-}
+// Adaptadores de aridade: as funções canônicas recebem o Rng explicitamente
+// (são puras e reutilizáveis); aqui o seed é único e fixo, então fica implícito.
+const pick = <T>(arr: readonly T[]): T => pickCanonico(rnd, arr);
+const intBetween = (min: number, max: number): number => intBetweenCanonico(rnd, min, max);
 
 // ---------------------------------------------------------------------------
 // Setores

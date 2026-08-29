@@ -75,6 +75,13 @@ justificativa é dado inválido e deve falhar na validação de schema.
 sempre ≥ 1. `topAlternatives` tem de 0 a 3 itens: quando só havia uma candidata viável, o
 array é vazio e isso é uma justificativa legítima, não uma lacuna.
 
+A verificação de cada restrição tem três estados: **atendida**, **não atendida** e **não
+aplicável**. "Não atendida" existe só para restrições flexíveis — e existe porque a
+alternativa era pior: sem ela, uma preferência sacrificada teria de se disfarçar de "não
+aplicável" ou desaparecer da lista, e a justificativa passaria a informar o que se ganhou
+omitindo o que se perdeu. Quando há restrição flexível não atendida, a frase-resumo precisa
+citá-la. Justificativa que esconde o custo da escolha não cumpre este artigo.
+
 Corolário operacional: nenhuma etapa do motor pode mover uma alocação depois de a
 explicação ter sido produzida. Se uma fase futura reposicionar equipes, ela é responsável
 por recomputar as explicações afetadas.
@@ -164,6 +171,7 @@ descartada e motivo. Este registro guarda apenas o que tocou a constituição.
 | 2026-08-28 | VII | Imutabilidade sem exceção; `decision`/`decidedAt` saem do run e viram tabela `RunDecision` append-only; `CurrentAllocation` declarada como ponteiro, não histórico | O plano §3 abria exceção de `UPDATE` que contradizia o teste "nenhum `UPDATE` é aceito" (D-09, D-13) |
 | 2026-08-28 | IX | Removidas as dimensões específicas ("87 equipes e 108 salas"); acrescentada a regra de que relações monotônicas são assertivas estatísticas com limiar e tolerância versionados | As dimensões divergiam entre quatro documentos, e MR-01/04/05 exigiam do guloso uma monotonicidade que ele não tem (D-19, D-04) |
 | 2026-08-28 | IX | Acrescentada a garantia mínima absoluta: o vencedor do portfólio nunca aloca menos equipes que o first-fit da mesma execução | O portfólio maximizava só `J`, e uma solução de `J` maior podia alocar uma equipe a menos — um sistema que substitui processo humano não pode regredir no indicador central (D-22) |
+| 2026-08-29 | V | `ConstraintCheck` ganha `severity` e o status `NOT_MET`, aceito só em restrição SOFT; a frase-resumo precisa citar a restrição flexível sacrificada | Com `PASS`/`NOT_APPLICABLE` apenas, uma restrição SOFT não atendida virava "não aplicável" ou sumia dos checks, e o usuário lia "tudo atendido" numa alocação que quebrou o que o setor pediu (D-27) |
 | 2026-08-28 | I | `noUncheckedIndexedAccess` obrigatório no `tsconfig.json`; acesso indexado exige tratamento explícito de `undefined`, e o operador `!` é proibido para silenciá-lo | `strict` puro não protege índice fora de faixa, e o motor indexa slots e candidatas intensamente; ligada com `src/engine/` ainda vazio, quando o custo é zero (D-24) |
 
 **Congelamento.** As especificações estão congeladas desde 2026-08-28. Nenhuma mudança de

@@ -278,14 +278,31 @@ export interface Slot {
   shift: SlotShift;
 }
 
+export const CHECK_STATUSES = ["PASS", "NOT_MET", "NOT_APPLICABLE"] as const;
+export type CheckStatus = (typeof CHECK_STATUSES)[number];
+
 /**
- * Só `PASS` e `NOT_APPLICABLE` existem. Um `FAIL` significaria que uma restrição
- * rígida foi violada, e uma alocação assim não pode ser produzida (Artigo III) —
- * ela apareceria em `hardViolations`, não numa justificativa.
+ * Verificação de uma restrição dentro de uma justificativa (D-27).
+ *
+ * - `PASS` — atendida.
+ * - `NOT_MET` — **não atendida, e a alocação aconteceu assim mesmo**. Só existe
+ *   para restrições `SOFT`, que são penalidade e não filtro. É o caso normal, não
+ *   excepcional: `softViolations` existe no contrato justamente por isso.
+ * - `NOT_APPLICABLE` — a restrição não incide sobre esta equipe ou sala.
+ *
+ * Não existe status para restrição rígida violada, e isso é deliberado: uma
+ * alocação que viola `HARD` não pode ser produzida (Artigo III), então ela não
+ * tem justificativa a dar — aparece em `hardViolations`. O schema impede
+ * `NOT_MET` com severidade `HARD`.
+ *
+ * `severity` está aqui porque sem ele o schema não teria como validar essa regra —
+ * e porque o usuário precisa distinguir "abrimos mão de uma preferência" de
+ * "faltou verificar alguma coisa".
  */
 export interface ConstraintCheck {
   constraint: ConstraintKind;
-  status: "PASS" | "NOT_APPLICABLE";
+  severity: Severity;
+  status: CheckStatus;
   detail: string;
 }
 
