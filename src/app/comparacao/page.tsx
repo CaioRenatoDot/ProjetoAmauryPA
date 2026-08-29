@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Selo, Tabela, TituloPagina, Vazio } from "@/components/layout-comum";
 import type { Metrics } from "@/engine/types";
 import { api } from "@/lib/perfil";
 import { cn } from "@/lib/utils";
@@ -119,28 +119,36 @@ export default function ComparacaoPage() {
     }
   }
 
-  if (carregando) return <Aviso texto="Carregando…" />;
+  if (carregando)
+    return (
+      <Envoltorio>
+        <Vazio titulo="Carregando…" texto="Buscando o histórico de execuções." />
+      </Envoltorio>
+    );
   if (otimizado === null) {
-    return <Aviso texto="Nenhuma execução do portfólio ainda. Gere uma proposta em Alocação." />;
+    return (
+      <Envoltorio>
+        <Vazio
+          titulo="Nenhuma execução do portfólio"
+          texto="Gere uma proposta em Alocação para poder comparar."
+        />
+      </Envoltorio>
+    );
   }
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Comparação</h1>
-          <p className="text-muted-foreground text-sm">
-            A solução entregue contra a heurística ingênua que representa a alocação manual.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          {baseline === null ? (
+      <TituloPagina
+        titulo="Comparação"
+        descricao="A solução entregue contra a heurística ingênua que representa a alocação manual."
+        acoes={
+          baseline === null ? (
             <Button onClick={() => void gerarBaseline()}>Gerar baseline first-fit</Button>
           ) : (
             <Button onClick={() => void comparar()}>Comparar</Button>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
 
       {erro !== null && (
         <Alert variant="destructive">
@@ -164,34 +172,31 @@ export default function ComparacaoPage() {
             </p>
           </CardHeader>
           <CardContent className="p-0">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50">
-                <tr className="text-left">
-                  <th className="px-3 py-2 font-medium">Indicador</th>
-                  <th className="px-3 py-2 text-right font-medium">Baseline</th>
-                  <th className="px-3 py-2 text-right font-medium">Otimizado</th>
-                  <th className="px-3 py-2 text-right font-medium">Variação</th>
+            <Tabela
+              cabecalho={
+                <>
+                  <th>Indicador</th>
+                  <th className="!text-right">Baseline</th>
+                  <th className="!text-right">Otimizado</th>
+                  <th className="!text-right">Variação</th>
+                </>
+              }
+            >
+              {comparacao.metricas.map((m) => (
+                <tr key={m.campo}>
+                  <td>{ROTULOS[m.campo] ?? m.campo}</td>
+                  <td className="text-muted-foreground text-right">{fmt(m.campo, m.baseline)}</td>
+                  <td className="text-right font-medium">{fmt(m.campo, m.otimizado)}</td>
+                  <td className="text-right">
+                    {m.variacaoPercentual === null ? (
+                      <span className="text-muted-foreground">—</span>
+                    ) : (
+                      `${m.variacaoPercentual > 0 ? "+" : ""}${m.variacaoPercentual.toFixed(1)}%`
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {comparacao.metricas.map((m) => (
-                  <tr key={m.campo} className="border-t">
-                    <td className="px-3 py-1.5">{ROTULOS[m.campo] ?? m.campo}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">
-                      {fmt(m.campo, m.baseline)}
-                    </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">
-                      {fmt(m.campo, m.otimizado)}
-                    </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">
-                      {m.variacaoPercentual === null
-                        ? "—"
-                        : `${m.variacaoPercentual > 0 ? "+" : ""}${m.variacaoPercentual.toFixed(1)}%`}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              ))}
+            </Tabela>
           </CardContent>
         </Card>
       )}
@@ -211,52 +216,46 @@ export default function ComparacaoPage() {
             </p>
           </CardHeader>
           <CardContent className="p-0">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50">
-                <tr className="text-left">
-                  <th className="px-3 py-2 font-medium">k</th>
-                  <th className="px-3 py-2 font-medium">Ordenação</th>
-                  <th className="px-3 py-2 text-right font-medium">Alocadas</th>
-                  <th className="px-3 py-2 text-right font-medium">J</th>
-                  <th className="px-3 py-2 text-right font-medium">O</th>
-                  <th className="px-3 py-2 text-right font-medium">P</th>
-                  <th className="px-3 py-2 text-right font-medium">S</th>
-                  <th className="px-3 py-2 font-medium">Seleção</th>
+            <Tabela
+              cabecalho={
+                <>
+                  <th>k</th>
+                  <th>Ordenação</th>
+                  <th className="!text-right">Alocadas</th>
+                  <th className="!text-right">J</th>
+                  <th className="!text-right">O</th>
+                  <th className="!text-right">P</th>
+                  <th className="!text-right">S</th>
+                  <th>Seleção</th>
+                </>
+              }
+            >
+              {candidatas.candidatas.map((c) => (
+                <tr
+                  key={c.k}
+                  className={cn(c.vencedora && "bg-success-surface/60 ring-success/25 ring-1 ring-inset")}
+                >
+                  <td className="font-mono">{c.k}</td>
+                  <td>{c.ordenacao}</td>
+                  <td className="text-right">{c.teamsAllocated}</td>
+                  <td className="text-right text-base font-semibold">{c.score.toFixed(2)}</td>
+                  <td className="text-muted-foreground text-right">
+                    {(c.metrics.O * 100).toFixed(1)}%
+                  </td>
+                  <td className="text-muted-foreground text-right">{c.metrics.P.toFixed(3)}</td>
+                  <td className="text-muted-foreground text-right">{c.metrics.S.toFixed(3)}</td>
+                  <td>
+                    {c.vencedora ? (
+                      <Selo tom="positivo">vencedora</Selo>
+                    ) : c.elegivel ? (
+                      <span className="text-muted-foreground text-xs">elegível</span>
+                    ) : (
+                      <Selo tom="atencao">barrada pela dominância</Selo>
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {candidatas.candidatas.map((c) => (
-                  <tr key={c.k} className={cn("border-t", c.vencedora && "bg-emerald-500/10")}>
-                    <td className="px-3 py-1.5 font-mono">{c.k}</td>
-                    <td className="px-3 py-1.5">{c.ordenacao}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{c.teamsAllocated}</td>
-                    <td className="px-3 py-1.5 text-right font-medium tabular-nums">
-                      {c.score.toFixed(2)}
-                    </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">
-                      {(c.metrics.O * 100).toFixed(1)}%
-                    </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">
-                      {c.metrics.P.toFixed(3)}
-                    </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">
-                      {c.metrics.S.toFixed(3)}
-                    </td>
-                    <td className="px-3 py-1.5">
-                      {c.vencedora ? (
-                        <Badge>vencedora</Badge>
-                      ) : c.elegivel ? (
-                        <span className="text-muted-foreground text-xs">elegível</span>
-                      ) : (
-                        <Badge variant="outline" className="text-xs">
-                          barrada pela dominância
-                        </Badge>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              ))}
+            </Tabela>
           </CardContent>
         </Card>
       )}
@@ -284,14 +283,6 @@ export default function ComparacaoPage() {
   );
 }
 
-function Aviso({ texto }: { texto: string }) {
-  return (
-    <div className="mx-auto max-w-3xl p-6">
-      <Card>
-        <CardContent className="text-muted-foreground py-10 text-center text-sm">
-          {texto}
-        </CardContent>
-      </Card>
-    </div>
-  );
+function Envoltorio({ children }: { children: React.ReactNode }) {
+  return <div className="mx-auto max-w-3xl p-6">{children}</div>;
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Selo, TituloPagina, Vazio } from "@/components/layout-comum";
 import type { AllocationResult, UnallocatedTeam } from "@/engine/types";
 import { api } from "@/lib/perfil";
 
@@ -30,14 +31,14 @@ const ESTADOS = [
     titulo: "O prédio não comporta",
     descricao:
       "Nenhuma sala jamais serviu a estas equipes — a exclusão veio de restrição estática, antes de qualquer disputa.",
-    classe: "border-destructive/40",
+    classe: "border-danger/35",
   },
   {
     chave: "EXHAUSTED_DURING_CONSTRUCTION" as const,
     titulo: "Perdeu a disputa por espaço",
     descricao:
       "Havia salas compatíveis, mas todas foram ocupadas ou bloqueadas por outras equipes durante a construção.",
-    classe: "border-amber-600/40",
+    classe: "border-warning/40",
   },
 ];
 
@@ -58,10 +59,15 @@ export default function ExcecoesPage() {
       .finally(() => setCarregando(false));
   }, []);
 
-  if (carregando) return <Aviso texto="Carregando…" />;
+  if (carregando) return <Envoltorio><Vazio titulo="Carregando…" texto="Buscando a alocação vigente." /></Envoltorio>;
   if (atual?.resultado == null) {
     return (
-      <Aviso texto="Nenhuma alocação vigente. Gere e aceite uma proposta para ver as exceções." />
+      <Envoltorio>
+        <Vazio
+          titulo="Nenhuma alocação vigente"
+          texto="Gere e aceite uma proposta em Alocação para ver as exceções."
+        />
+      </Envoltorio>
     );
   }
 
@@ -69,15 +75,14 @@ export default function ExcecoesPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Exceções</h1>
-        <p className="text-muted-foreground text-sm">
-          {excecoes.length} equipe(s) sem sala. Toda uma delas tem motivo, causa e encaminhamento
-          computado — nenhuma some do relatório (Artigo IV).
-        </p>
-      </div>
+      <TituloPagina
+        titulo="Exceções"
+        descricao={`${excecoes.length} equipe(s) sem sala. Cada uma tem motivo, causa e encaminhamento calculado — nenhuma some do relatório (Artigo IV).`}
+      />
 
-      {excecoes.length === 0 && <Aviso texto="Todas as equipes foram alocadas nesta execução." />}
+      {excecoes.length === 0 && (
+        <Vazio titulo="Sem exceções" texto="Todas as equipes foram alocadas nesta execução." />
+      )}
 
       {ESTADOS.map((estado) => {
         const doGrupo = excecoes.filter((u) => u.state === estado.chave);
@@ -105,7 +110,7 @@ export default function ExcecoesPage() {
 
 function Excecao({ excecao: u, setor }: { excecao: UnallocatedTeam; setor: string }) {
   return (
-    <div className="rounded-md border p-3 text-sm">
+    <div className="bg-card rounded-lg border p-3 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-medium">
           {u.teamName}{" "}
@@ -113,9 +118,9 @@ function Excecao({ excecao: u, setor }: { excecao: UnallocatedTeam; setor: strin
             · {u.size} pessoas · {setor}
           </span>
         </span>
-        <Badge variant="outline" className="font-mono text-xs">
+        <Selo tom="neutro" className="font-mono">
           {u.reasonCode}
-        </Badge>
+        </Selo>
       </div>
 
       <dl className="mt-2 grid gap-1 sm:grid-cols-[7rem_1fr]">
@@ -154,14 +159,6 @@ function Excecao({ excecao: u, setor }: { excecao: UnallocatedTeam; setor: strin
   );
 }
 
-function Aviso({ texto }: { texto: string }) {
-  return (
-    <div className="mx-auto max-w-3xl p-6">
-      <Card>
-        <CardContent className="text-muted-foreground py-10 text-center text-sm">
-          {texto}
-        </CardContent>
-      </Card>
-    </div>
-  );
+function Envoltorio({ children }: { children: React.ReactNode }) {
+  return <div className="mx-auto max-w-3xl p-6">{children}</div>;
 }
