@@ -1,11 +1,16 @@
 "use client";
 
+import { ArrowRight, Ban, KeyRound, TriangleAlert, Users } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { useAnimacaoPermitida } from "@/components/animacao";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Selo, TituloPagina, Vazio } from "@/components/layout-comum";
 import type { AllocationResult, UnallocatedTeam } from "@/engine/types";
+import type { Tom } from "@/components/layout-comum";
 import { api } from "@/lib/perfil";
+import { cn } from "@/lib/utils";
 
 // T-044 — RF-12 e RF-13.
 //
@@ -25,20 +30,34 @@ interface Setor {
   name: string;
 }
 
-const ESTADOS = [
+interface Estado {
+  chave: UnallocatedTeam["state"];
+  titulo: string;
+  descricao: string;
+  /** Severidade: o prédio não comportar é definitivo; perder a disputa, não. */
+  tom: Tom;
+  icone: LucideIcon;
+  classe: string;
+}
+
+const ESTADOS: readonly Estado[] = [
   {
-    chave: "INFEASIBLE_FROM_START" as const,
+    chave: "INFEASIBLE_FROM_START",
     titulo: "O prédio não comporta",
     descricao:
       "Nenhuma sala jamais serviu a estas equipes — a exclusão veio de restrição estática, antes de qualquer disputa.",
-    classe: "border-danger/35",
+    tom: "risco",
+    icone: Ban,
+    classe: "ring-danger/30",
   },
   {
-    chave: "EXHAUSTED_DURING_CONSTRUCTION" as const,
+    chave: "EXHAUSTED_DURING_CONSTRUCTION",
     titulo: "Perdeu a disputa por espaço",
     descricao:
       "Havia salas compatíveis, mas todas foram ocupadas ou bloqueadas por outras equipes durante a construção.",
-    classe: "border-warning/40",
+    tom: "atencao",
+    icone: TriangleAlert,
+    classe: "ring-warning/35",
   },
 ];
 
@@ -59,11 +78,17 @@ export default function ExcecoesPage() {
       .finally(() => setCarregando(false));
   }, []);
 
-  if (carregando) return <Envoltorio><Vazio titulo="Carregando…" texto="Buscando a alocação vigente." /></Envoltorio>;
+  if (carregando)
+    return (
+      <Envoltorio>
+        <Vazio icone={TriangleAlert} titulo="Carregando…" texto="Buscando a alocação vigente." />
+      </Envoltorio>
+    );
   if (atual?.resultado == null) {
     return (
       <Envoltorio>
         <Vazio
+          icone={TriangleAlert}
           titulo="Nenhuma alocação vigente"
           texto="Gere e aceite uma proposta em Alocação para ver as exceções."
         />
@@ -76,6 +101,7 @@ export default function ExcecoesPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
       <TituloPagina
+        icone={TriangleAlert}
         titulo="Exceções"
         descricao={`${excecoes.length} equipe(s) sem sala. Cada uma tem motivo, causa e encaminhamento calculado — nenhuma some do relatório (Artigo IV).`}
       />
@@ -87,18 +113,32 @@ export default function ExcecoesPage() {
       {ESTADOS.map((estado) => {
         const doGrupo = excecoes.filter((u) => u.state === estado.chave);
         if (doGrupo.length === 0) return null;
+        const Icone = estado.icone;
         return (
           <Card key={estado.chave} className={estado.classe}>
             <CardHeader>
-              <CardTitle className="text-base">
-                {estado.titulo}{" "}
-                <span className="text-muted-foreground font-normal">({doGrupo.length})</span>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Icone
+                  className={cn(
+                    "size-4 shrink-0",
+                    estado.tom === "risco" ? "text-danger" : "text-warning",
+                  )}
+                  aria-hidden
+                />
+                {estado.titulo}
+                <Selo tom={estado.tom}>{doGrupo.length}</Selo>
               </CardTitle>
               <p className="text-muted-foreground text-sm">{estado.descricao}</p>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {doGrupo.map((u) => (
-                <Excecao key={u.teamId} excecao={u} setor={setores.get(u.sectorId) ?? u.sectorId} />
+            <CardContent className="grid gap-3 lg:grid-cols-2">
+              {doGrupo.map((u, i) => (
+                <Excecao
+                  key={u.teamId}
+                  excecao={u}
+                  setor={setores.get(u.sectorId) ?? u.sectorId}
+                  tom={estado.tom}
+                  ordem={i}
+                />
               ))}
             </CardContent>
           </Card>
@@ -108,12 +148,34 @@ export default function ExcecoesPage() {
   );
 }
 
-function Excecao({ excecao: u, setor }: { excecao: UnallocatedTeam; setor: string }) {
+function Excecao({
+  excecao: u,
+  setor,
+  tom,
+  ordem,
+}: {
+  excecao: UnallocatedTeam;
+  setor: string;
+  tom: Tom;
+  ordem: number;
+}) {
+  const animar = useAnimacaoPermitida();
   return (
-    <div className="bg-card rounded-lg border p-3 text-sm">
+    <motion.div
+      initial={animar ? { opacity: 0, y: 8 } : false}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, delay: ordem * 0.04, ease: [0.22, 1, 0.36, 1] }}
+      className={cn(
+        "bg-card flex flex-col gap-2 rounded-lg border p-3 text-sm",
+        // A cor da borda esquerda repete a severidade do grupo — quem rola a
+        // página longe do cabeçalho continua sabendo em qual estado está.
+        tom === "risco" ? "border-l-danger/60 border-l-2" : "border-l-warning/60 border-l-2",
+      )}
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-medium">
-          {u.teamName}{" "}
+        <span className="flex items-center gap-1.5 font-medium">
+          <Users className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
+          {u.teamName}
           <span className="text-muted-foreground font-normal">
             · {u.size} pessoas · {setor}
           </span>
@@ -123,39 +185,50 @@ function Excecao({ excecao: u, setor }: { excecao: UnallocatedTeam; setor: strin
         </Selo>
       </div>
 
-      <dl className="mt-2 grid gap-1 sm:grid-cols-[7rem_1fr]">
-        <dt className="text-muted-foreground text-xs">Motivo</dt>
-        <dd>{u.reason}</dd>
-        <dt className="text-muted-foreground text-xs">Causa</dt>
-        <dd>{u.cause}</dd>
+      <dl className="grid gap-x-3 gap-y-1 sm:grid-cols-[5.5rem_1fr]">
+        <dt className="rotulo-campo">Motivo</dt>
+        <dd className="text-pretty">{u.reason}</dd>
+        <dt className="rotulo-campo">Causa</dt>
+        <dd className="text-muted-foreground text-pretty">{u.cause}</dd>
         {u.unmetConstraint !== null && (
           <>
-            <dt className="text-muted-foreground text-xs">Restrição</dt>
+            <dt className="rotulo-campo">Restrição</dt>
             <dd className="font-mono text-xs">{u.unmetConstraint}</dd>
           </>
         )}
-        <dt className="text-muted-foreground text-xs">Encaminhamento</dt>
-        <dd className="font-medium">{u.suggestion}</dd>
       </dl>
+
+      {/* O encaminhamento é o que o Coordenador leva da tela — vem em bloco
+          próprio, não como mais uma linha da lista de definições. */}
+      <div className="bg-accent/50 ring-primary/15 flex items-start gap-2 rounded-md p-2 ring-1">
+        <ArrowRight className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
+        <div>
+          <p className="rotulo-campo">Encaminhamento</p>
+          <p className="font-medium text-pretty">{u.suggestion}</p>
+        </div>
+      </div>
 
       {/* Os relaxamentos são CALCULADOS (RF-13): cada linha diz quantas salas a
           desativação liberaria. É o que separa encaminhamento de conselho. */}
       {u.relaxations.length > 0 && (
-        <div className="mt-2 border-t pt-2">
-          <p className="text-muted-foreground text-xs">Relaxamentos que resolveriam</p>
+        <div className="border-t pt-2">
+          <p className="rotulo-campo flex items-center gap-1.5">
+            <KeyRound className="size-3" aria-hidden />
+            Relaxamentos que resolveriam
+          </p>
           <ul className="mt-1 space-y-0.5">
             {u.relaxations.map((r) => (
               <li key={r.constraintId} className="flex items-baseline justify-between gap-3">
-                <span>{r.description}</span>
-                <Badge variant="secondary" className="shrink-0 tabular-nums">
+                <span className="text-pretty">{r.description}</span>
+                <Selo tom="positivo" className="shrink-0">
                   +{r.roomsUnlocked} sala(s)
-                </Badge>
+                </Selo>
               </li>
             ))}
           </ul>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }
 
