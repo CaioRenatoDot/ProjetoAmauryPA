@@ -345,3 +345,55 @@ export function isBlocking(constraint: Constraint, resultado: CheckResult): bool
 export function isStatic(kind: ConstraintKind): boolean {
   return CONSTRAINT_EVALUATION[kind] === "STATIC";
 }
+
+/** Restrições que nascem dos campos da equipe, não de uma linha de `Constraint` (D-28). */
+const DERIVADAS_DA_EQUIPE: readonly ConstraintKind[] = [
+  "REQUIRE_RESOURCE",
+  "REQUIRE_ACCESSIBILITY",
+];
+
+/** Restrições implícitas, sempre ativas, que não dependem de campo da equipe. */
+const IMPLICITAS_GLOBAIS: readonly ConstraintKind[] = ["MIN_CAPACITY", "NO_TIME_CONFLICT"];
+
+function implicita(kind: ConstraintKind, params: Constraint["params"]): Constraint {
+  return { id: `implicit:${kind}`, kind, severity: "HARD", active: true, params } as Constraint;
+}
+
+/**
+ * Restrições que de fato incidem sobre uma equipe (D-28).
+ *
+ * `MIN_CAPACITY`, `NO_TIME_CONFLICT`, `REQUIRE_RESOURCE` e `REQUIRE_ACCESSIBILITY`
+ * são **implícitas e sempre ativas**: nascem dos campos do domínio (`team.size`,
+ * `team.shift`, `team.requiredResources`, `team.requiresAccessibility`), não de
+ * uma linha de `Constraint`.
+ *
+ * A linha correspondente existe para o caminho inverso: com `active: false`, ela
+ * **desliga** a exigência daquela equipe (RF-04). Uma linha com `active: true` é
+ * redundante e não muda nada.
+ *
+ * A leitura anterior — exigência só existe se houver linha — deixava
+ * `requiredResources` sem efeito em 43 das 45 equipes do seed e permitia alocar
+ * uma equipe que exige acessibilidade numa sala não acessível. Um campo que não
+ * age é pior que um campo ausente: aparenta proteção.
+ */
+export function effectiveConstraints(team: Team, todas: readonly Constraint[]): Constraint[] {
+  const desligada = (kind: "REQUIRE_RESOURCE" | "REQUIRE_ACCESSIBILITY"): boolean =>
+    todas.some((c) => c.kind === kind && !c.active && c.params.teamId === team.id);
+
+  const efetivas: Constraint[] = [implicita("MIN_CAPACITY", {}), implicita("NO_TIME_CONFLICT", {})];
+
+  if (team.requiredResources.length > 0 && !desligada("REQUIRE_RESOURCE")) {
+    efetivas.push(implicita("REQUIRE_RESOURCE", { teamId: team.id }));
+  }
+  if (team.requiresAccessibility && !desligada("REQUIRE_ACCESSIBILITY")) {
+    efetivas.push(implicita("REQUIRE_ACCESSIBILITY", { teamId: team.id }));
+  }
+
+  for (const c of todas) {
+    if (!c.active) continue;
+    if (IMPLICITAS_GLOBAIS.includes(c.kind)) continue;
+    if (DERIVADAS_DA_EQUIPE.includes(c.kind)) continue;
+    efetivas.push(c);
+  }
+  return efetivas;
+}

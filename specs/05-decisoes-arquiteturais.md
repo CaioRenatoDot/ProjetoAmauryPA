@@ -37,6 +37,7 @@ resolvidas por decisão explícita, e não por improviso durante a implementaç�
 | D-24 | `noUncheckedIndexedAccess` ligado desde o andaime | 00 Art. I · CLAUDE.md · `tsconfig.json` |
 | D-25 | Imutabilidade por trigger no banco, não por convenção da camada de dados | 00 Art. VII · 02 §3 · 03 §8 · `prisma/migrations/*/migration.sql` |
 | D-26 | A regra do Artigo I cobre o client gerado em `src/generated` | 00 Art. I · CLAUDE.md · `eslint.config.mjs` |
+| D-28 | `REQUIRE_RESOURCE` e `REQUIRE_ACCESSIBILITY` são implícitas, derivadas da Team | 01 §3.4 · 03 §3 · `engine/constraints.ts`, `prisma/seed.ts` |
 | D-27 | `NOT_MET` na justificativa: restrição SOFT sacrificada tem onde ser registrada | 00 Art. V · 01 RF-10, RF-11, AC-11 · 03 §3 · `engine/types.ts`, `engine/schema.ts` |
 
 ---
@@ -677,6 +678,46 @@ estrutural, não editorial.
 justificativas das duas equipes: somar os checks daria 2. A recíproca também tem ressalva —
 uma proximidade entre duas equipes ambas não alocadas é violada sem ter justificativa onde
 constar.
+
+## D-28 — Exigência de recurso e de acessibilidade nascem da equipe, não da linha
+
+**Problema.** `requireResource` e `requireAccessibility` só agiam quando existia uma
+linha de `Constraint` apontando para aquela equipe. O seed tinha duas linhas — e **45
+equipes com `requiredResources` preenchido**. Resultado medido: 43 equipes tinham a
+exigência ignorada, e o Contencioso Estratégico foi alocado numa sala sem nenhum dos dois
+recursos que ele exige.
+
+O efeito colateral era pior que o direto: como o Contencioso não caía no andar 6, a
+separação de setores nunca era testada e o cenário `BLOCKED_BY_SECTOR_SEPARATION` morria
+em silêncio — um caminho de código sem evidência, que é justamente o que o seed da T-005
+existia para impedir.
+
+**Decisão.** As duas passam a ser **HARD implícitas e sempre ativas**, derivadas dos campos
+do domínio (`team.requiredResources`, `team.requiresAccessibility`), como
+`MIN_CAPACITY` e `NO_TIME_CONFLICT`. A linha de `Constraint` correspondente
+passa a ser um **desligamento explícito** da exigência (RF-04), não a origem dela:
+`active: false` dispensa a equipe, `active: true` é redundante. A regra fica
+concentrada em `effectiveConstraints(team, constraints)`.
+
+**Alternativa descartada.** Manter a leitura opt-in e criar uma linha de restrição por
+equipe no seed.
+
+**Motivo.** Sob a leitura opt-in, um campo de domínio da `Team` não tem efeito nenhum
+até alguém lembrar de cadastrar uma linha. **Um campo que não age é pior que um campo
+ausente, porque aparenta proteção** — a tela mostra “exige acessibilidade” e o motor aloca
+numa sala sem rampa. Acessibilidade como opt-in é indefensável. Além disso, a alternativa
+exigiria cerca de 45 linhas de restrição contra as 12 que o plano §8 especifica.
+
+**Consequências.**
+
+- A taxa de alocação sobre o seed caiu de 89,4% para 84,7%. O número anterior estava
+  inflado por exigências que ninguém verificava — exatamente o que o Artigo IV proíbe.
+- **INV-13** criada: nenhuma alocação põe equipe em sala sem seus `requiredResources`, e
+  nenhuma equipe com `requiresAccessibility` em sala não acessível — derivado dos
+  CAMPOS, não das linhas. É a invariante que teria pego o defeito no dia em que ele nasceu.
+- `ROOM_RESERVED` tem a mesma forma latente: `room.reservedForSectorId` só age
+  porque existe a linha `c-03` no seed. Fica registrado como risco conhecido; esta
+  emenda não decide sobre ele.
 
 ---
 

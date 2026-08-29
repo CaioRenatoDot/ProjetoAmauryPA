@@ -82,17 +82,17 @@ de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` loc
     passa a impressão errada na apresentação, mesmo estando correto. Se sair baixa,
     o ajuste é no seed, nunca na métrica.
   - [x] Medido: 76/85 alocadas (89,4%), J = 76,09. Ver o relatório da sessão.
-- [ ] **T-016** ⛔ `engine/diagnose.ts`: `infeasibilityState`, `reasonCode`, causa e
+- [x] **T-016** ⛔ `engine/diagnose.ts`: `infeasibilityState`, `reasonCode`, causa e
   encaminhamento computado (RF-12, RF-13), com coerência estado × código.
-- [ ] **T-017** ⛔ `engine/portfolio.ts`: `K` construções (first-fit, padrão, perturbadas),
+- [x] **T-017** ⛔ `engine/portfolio.ts`: `K` construções (first-fit, padrão, perturbadas),
   seleção por maior `J` **entre as candidatas que satisfazem a regra de dominância**
   (`teamsAllocated >= teamsAllocated(first-fit)`), desempate pelo menor `k`,
   `selectionNote: 'DOMINANCE_GUARD_ACTIVE'` quando só o first-fit qualificar, contagem de
   iterações e válvula `timeBudgetMs` via `params.clock` com flag `budgetExceeded`
   (D-02, D-03, D-22).
-- [ ] **T-018** ⛔ `engine/index.ts`: `allocate()` orquestrando as fases e validando a saída
+- [x] **T-018** ⛔ `engine/index.ts`: `allocate()` orquestrando as fases e validando a saída
   contra o schema antes de retornar. **Não mede duração** — isso é da rota (Artigo II).
-- [ ] **T-019** ⛔ Estratégia `FIRST_FIT` isolada (`K = 1`), reaproveitada como construção
+- [x] **T-019** ⛔ Estratégia `FIRST_FIT` isolada (`K = 1`), reaproveitada como construção
   `k = 0` do portfólio e como baseline do RF-09.
 
 **Portão 1:** `tests/engine/known-optimal.test.ts` (nível 4) passando, incluindo os dois casos

@@ -53,6 +53,7 @@ restrições aleatórias dentro de faixas realistas.
 | INV-10 | Toda alocação tem `summary` não vazio, `decidingFactor` de enum válido, e o fator citado é o de maior diferença absoluta entre a escolhida e a segunda colocada | AC-11 |
 | INV-11 | O vencedor do portfólio nunca aloca menos equipes que o candidato first-fit **do mesmo portfólio** | AC-05 |
 | INV-12 | Nenhum check `NOT_MET` incide sobre restrição `HARD`; toda restrição SOFT marcada `NOT_MET` está contada em `softViolations`; e toda restrição contada em `softViolations` que envolva ao menos uma equipe alocada aparece como `NOT_MET` na justificativa dessa equipe | AC-03, D-27 |
+| INV-13 | Nenhuma alocação coloca equipe em sala sem todos os seus `requiredResources`, e nenhuma equipe com `requiresAccessibility` em sala não acessível — derivado dos CAMPOS da equipe, não das linhas de `Constraint` | D-28 |
 
 INV-12 é uma consistência **de conjunto**, não de contagem. Igualdade simples não
 funcionaria: uma `TEAM_PROXIMITY(A, B)` não atendida é **uma** violação, mas aparece como

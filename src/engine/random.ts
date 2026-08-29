@@ -92,7 +92,12 @@ export function swapPairs<T>(rng: Rng, itens: readonly T[], n: number): T[] {
   if (saida.length < 2) return saida;
   for (let k = 0; k < n; k++) {
     const i = intBetween(rng, 0, saida.length - 1);
-    const j = intBetween(rng, 0, saida.length - 1);
+    // j é sorteado entre os OUTROS índices: sortear no intervalo inteiro deixaria
+    // i === j sair com probabilidade 1/n, e a "perturbação" devolveria a ordem
+    // original. Numa lista curta isso desperdiça uma construção inteira do
+    // portfólio, que passa a repetir a candidata anterior.
+    let j = intBetween(rng, 0, saida.length - 2);
+    if (j >= i) j++;
     const a = saida[i];
     const b = saida[j];
     if (a === undefined || b === undefined) continue;

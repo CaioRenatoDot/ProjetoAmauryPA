@@ -89,8 +89,8 @@ Cada restrição tem `id`, `kind`, `severity` (`HARD` \| `SOFT`), `params` e `ac
 |---|---|---|---|---|
 | `MIN_CAPACITY` | equipe | `room.capacity >= team.size` | HARD (implícita, sempre ativa) | estática |
 | `NO_TIME_CONFLICT` | slot | **um slot, uma equipe** — `FULL_DAY` ocupa os dois slots da sala | HARD (implícita, sempre ativa) | dinâmica |
-| `REQUIRE_RESOURCE` | equipe | sala contém todos os recursos exigidos | HARD | estática |
-| `REQUIRE_ACCESSIBILITY` | equipe | `room.accessible === true` | HARD | estática |
+| `REQUIRE_RESOURCE` | equipe | sala contém todos os recursos de `team.requiredResources` | HARD (implícita, sempre ativa) | estática |
+| `REQUIRE_ACCESSIBILITY` | equipe | `room.accessible === true` quando `team.requiresAccessibility` | HARD (implícita, sempre ativa) | estática |
 | `ALLOWED_FLOORS` | equipe | `room.floor ∈ params.floors` | HARD ou SOFT | estática |
 | `ROOM_RESERVED` | sala | apenas equipes de `reservedForSectorId` | HARD | estática |
 | `SECTOR_SEPARATION` | par de setores | dois setores não compartilham o mesmo andar | HARD | dinâmica |
@@ -98,6 +98,13 @@ Cada restrição tem `id`, `kind`, `severity` (`HARD` \| `SOFT`), `params` e `ac
 | `MAX_OCCUPANCY_RATIO` | global | `team.size / room.capacity <= params.ratio` (evita superlotação de conforto) | SOFT | estática |
 
 A disponibilidade da sala (`available`) é filtro estático implícito, sempre ativo.
+
+**Semântica de desligamento (D-28).** As restrições marcadas “implícita, sempre ativa”
+nascem dos campos do domínio, não de uma linha de `Constraint`. Para elas, a linha
+existe com o papel inverso: `active: false` **desliga** a exigência daquela equipe
+(RF-04), e `active: true` é redundante. A leitura oposta — a exigência só existe se
+houver linha — deixaria `requiredResources` e `requiresAccessibility` sem efeito
+na maioria das equipes, o que aparenta proteção sem entregá-la.
 
 Restrições `HARD` filtram candidatas (Artigo III). Restrições `SOFT` entram na função
 objetivo como penalidade.

@@ -9,6 +9,7 @@
 //   - não move nenhuma alocação depois de justificá-la (Artigo V, D-03).
 
 import {
+  effectiveConstraints,
   evaluate,
   isBlocking,
   minCapacity,
@@ -132,8 +133,10 @@ export function staticFeasibility(
   let atual = input.rooms.filter((r) => roomAvailable(team, r).satisfied);
   if (atual.length === 0) return { candidates: [], eliminatedBy: "MIN_CAPACITY" };
 
-  const estaticasAtivas = input.constraints.filter(
-    (c) => c.active && CONSTRAINT_EVALUATION[c.kind] === "STATIC" && c.severity === "HARD",
+  // D-28: as exigências de recurso e acessibilidade vêm dos campos da equipe,
+  // não de linhas de Constraint. `effectiveConstraints` resolve isso num lugar só.
+  const estaticasAtivas = effectiveConstraints(team, input.constraints).filter(
+    (c) => CONSTRAINT_EVALUATION[c.kind] === "STATIC" && c.severity === "HARD",
   );
 
   for (const kind of ORDEM_FILTROS_ESTATICOS) {
@@ -239,7 +242,6 @@ function buildChecks(
   // `NOT_APPLICABLE` fica de fora: RF-10 pede a verificação de cada restrição
   // APLICÁVEL, e uma lista cheia de "não se aplica" esconde o que importa.
   return constraints
-    .filter((c) => c.active)
     .map((c) => toConstraintCheck(c, evaluate(c, team, room, state)))
     .filter((c): c is ConstraintCheck => c !== null && c.status !== "NOT_APPLICABLE");
 }
@@ -295,7 +297,7 @@ export function greedyConstruct(
             : `Restrição rígida não atendida (${viavel.eliminatedBy ?? "filtro estático"}).`),
       );
     }
-    const checks = buildChecks(team, room, state, input.constraints);
+    const checks = buildChecks(team, room, state, effectiveConstraints(team, input.constraints));
     commit(state, team, room);
     pinnedTeamIds.add(team.id);
     assignments.push({ teamId: team.id, roomId: room.id });
@@ -349,31 +351,22 @@ export function greedyConstruct(
     const dynamicBlocks = new Map<ConstraintKind, number>();
     const pontuadas: { room: Room; score: LocalScore }[] = [];
 
+    // Inclui as implícitas derivadas dos campos da equipe (D-28). `NO_TIME_CONFLICT`
+    // vem daqui, e não de uma linha: existir ou não linha, slot ocupado bloqueia.
+    const efetivas = effectiveConstraints(team, input.constraints);
+    const dinamicas = efetivas.filter(
+      (c) => CONSTRAINT_EVALUATION[c.kind] === "DYNAMIC" && c.severity === "HARD",
+    );
+
     for (const room of estatica.candidates) {
       if (iterations >= maxIterations) break;
       iterations++;
 
-      const dinamicas = input.constraints.filter(
-        (c) => c.active && CONSTRAINT_EVALUATION[c.kind] === "DYNAMIC" && c.severity === "HARD",
-      );
       let bloqueada: ConstraintKind | null = null;
-
-      // NO_TIME_CONFLICT é implícita e sempre ativa (§3.4): existe linha ou não,
-      // um slot ocupado bloqueia.
-      const conflito = evaluate(
-        { id: "implicit", kind: "NO_TIME_CONFLICT", severity: "HARD", active: true, params: {} },
-        team,
-        room,
-        state,
-      );
-      if (!conflito.satisfied) bloqueada = "NO_TIME_CONFLICT";
-
-      if (bloqueada === null) {
-        for (const c of dinamicas) {
-          if (isBlocking(c, evaluate(c, team, room, state))) {
-            bloqueada = c.kind;
-            break;
-          }
+      for (const c of dinamicas) {
+        if (isBlocking(c, evaluate(c, team, room, state))) {
+          bloqueada = c.kind;
+          break;
         }
       }
 
@@ -408,7 +401,7 @@ export function greedyConstruct(
     const segunda = pontuadas[1] ?? null;
 
     const fator = decidingFactor(vencedora.score, segunda?.score ?? null);
-    const checks = buildChecks(team, vencedora.room, state, input.constraints);
+    const checks = buildChecks(team, vencedora.room, state, efetivas);
     const topAlternatives: RejectedAlternative[] = pontuadas.slice(1, 4).map(({ room, score }) => {
       let pior: ScoreTerm = "FIT";
       let maiorPerda = -Infinity;
