@@ -188,3 +188,55 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Escala semântica de estado — quatro tons, e só quatro.
+
+   Toda a interface classifica um estado em exatamente um destes:
+
+     positivo  (success)  restrição ATENDIDA, execução aceita, faixa adequada
+     alerta    (warning)  NOT_MET — restrição flexível sacrificada (D-27)
+     violação  (danger)   restrição RÍGIDA violada; sempre por mão humana
+     neutro    (muted)    não aplicável, sem dado, informação sem juízo
+
+   A separação entre "alerta" e "violação" é a que mais importa: sacrificar uma
+   restrição flexível é uma escolha legítima do motor; violar uma rígida é
+   sempre intervenção humana registrada (Artigo VI). Pintar as duas da mesma cor
+   apagaria essa diferença justamente na tela em que ela precisa ser lida.
+--------------------------------------------------------------------------- */
+
+@layer base {
+  /* Rótulo de campo: pequeno, em maiúsculas, com tracking aberto. Existe para
+     que o VALOR domine a hierarquia do cartão — o rótulo se lê uma vez, o
+     número se lê toda vez. */
+  .rotulo-campo {
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  /* Número de indicador: tabular e com tracking fechado, para que a contagem
+     de entrada não faça a largura do cartão pular a cada quadro. */
+  .numero-indicador {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+}
+
+/* Rede de segurança para quem pediu menos movimento no sistema operacional. Os
+   componentes já consultam `useReducedMotion`; isto cobre transições de CSS que
+   não passam pelo motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
