@@ -1,10 +1,11 @@
 "use client";
 
+import { CircleAlert, GitCompare, Info, ShieldCheck, Trophy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Selo, Tabela, TituloPagina, Vazio } from "@/components/layout-comum";
+import { BarraProporcional, Selo, Tabela, TituloPagina, Vazio } from "@/components/layout-comum";
 import type { Metrics } from "@/engine/types";
 import { api } from "@/lib/perfil";
 import { cn } from "@/lib/utils";
@@ -122,13 +123,14 @@ export default function ComparacaoPage() {
   if (carregando)
     return (
       <Envoltorio>
-        <Vazio titulo="Carregando…" texto="Buscando o histórico de execuções." />
+        <Vazio icone={GitCompare} titulo="Carregando…" texto="Buscando o histórico de execuções." />
       </Envoltorio>
     );
   if (otimizado === null) {
     return (
       <Envoltorio>
         <Vazio
+          icone={GitCompare}
           titulo="Nenhuma execução do portfólio"
           texto="Gere uma proposta em Alocação para poder comparar."
         />
@@ -136,9 +138,15 @@ export default function ComparacaoPage() {
     );
   }
 
+  // Escala das barras de J: o maior score entre as candidatas. Escalar por 100
+  // (o teto teórico de J) achataria as cinco barras num naco do trilho e
+  // esconderia justamente a diferença que a tela existe para mostrar.
+  const tetoJ = candidatas === null ? 0 : Math.max(0, ...candidatas.candidatas.map((c) => c.score));
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
       <TituloPagina
+        icone={GitCompare}
         titulo="Comparação"
         descricao="A solução entregue contra a heurística ingênua que representa a alocação manual."
         acoes={
@@ -152,6 +160,7 @@ export default function ComparacaoPage() {
 
       {erro !== null && (
         <Alert variant="destructive">
+          <CircleAlert className="size-4" aria-hidden />
           <AlertTitle>Erro</AlertTitle>
           <AlertDescription>{erro}</AlertDescription>
         </Alert>
@@ -176,9 +185,9 @@ export default function ComparacaoPage() {
               cabecalho={
                 <>
                   <th>Indicador</th>
-                  <th className="!text-right">Baseline</th>
-                  <th className="!text-right">Otimizado</th>
-                  <th className="!text-right">Variação</th>
+                  <th className="text-right!">Baseline</th>
+                  <th className="text-right!">Otimizado</th>
+                  <th className="text-right!">Variação</th>
                 </>
               }
             >
@@ -221,24 +230,54 @@ export default function ComparacaoPage() {
                 <>
                   <th>k</th>
                   <th>Ordenação</th>
-                  <th className="!text-right">Alocadas</th>
-                  <th className="!text-right">J</th>
-                  <th className="!text-right">O</th>
-                  <th className="!text-right">P</th>
-                  <th className="!text-right">S</th>
+                  <th className="text-right!">Alocadas</th>
+                  <th className="w-56">J</th>
+                  <th className="text-right!">O</th>
+                  <th className="text-right!">P</th>
+                  <th className="text-right!">S</th>
                   <th>Seleção</th>
                 </>
               }
             >
-              {candidatas.candidatas.map((c) => (
+              {candidatas.candidatas.map((c, i) => (
                 <tr
                   key={c.k}
-                  className={cn(c.vencedora && "bg-success-surface/60 ring-success/25 ring-1 ring-inset")}
+                  className={cn(
+                    c.vencedora && "bg-success-surface/60",
+                    !c.elegivel && "opacity-60",
+                  )}
                 >
-                  <td className="font-mono">{c.k}</td>
+                  <td
+                    className={cn(
+                      "font-mono",
+                      c.vencedora && "border-success border-l-2 font-semibold",
+                    )}
+                  >
+                    {c.k}
+                  </td>
                   <td>{c.ordenacao}</td>
                   <td className="text-right">{c.teamsAllocated}</td>
-                  <td className="text-right text-base font-semibold">{c.score.toFixed(2)}</td>
+                  {/* A barra põe as cinco construções na mesma escala: a
+                      diferença entre 63,60 e 72,14 se lê antes de os números
+                      serem comparados dígito a dígito. */}
+                  <td>
+                    <div className="flex items-center gap-2">
+                      <BarraProporcional
+                        fracao={tetoJ === 0 ? 0 : c.score / tetoJ}
+                        classe={c.vencedora ? "bg-success" : "bg-primary/40"}
+                        ordem={i}
+                        className="flex-1"
+                      />
+                      <span
+                        className={cn(
+                          "numero-indicador w-14 shrink-0 text-right",
+                          c.vencedora ? "text-success-foreground text-base" : "text-sm",
+                        )}
+                      >
+                        {c.score.toFixed(2)}
+                      </span>
+                    </div>
+                  </td>
                   <td className="text-muted-foreground text-right">
                     {(c.metrics.O * 100).toFixed(1)}%
                   </td>
@@ -246,11 +285,15 @@ export default function ComparacaoPage() {
                   <td className="text-muted-foreground text-right">{c.metrics.S.toFixed(3)}</td>
                   <td>
                     {c.vencedora ? (
-                      <Selo tom="positivo">vencedora</Selo>
+                      <Selo tom="positivo" icone={Trophy}>
+                        vencedora
+                      </Selo>
                     ) : c.elegivel ? (
                       <span className="text-muted-foreground text-xs">elegível</span>
                     ) : (
-                      <Selo tom="atencao">barrada pela dominância</Selo>
+                      <Selo tom="atencao" icone={ShieldCheck}>
+                        barrada pela dominância
+                      </Selo>
                     )}
                   </td>
                 </tr>
@@ -262,6 +305,7 @@ export default function ComparacaoPage() {
 
       {candidatas !== null && (
         <Alert>
+          <Info className="size-4" aria-hidden />
           <AlertTitle>Como ler estes números</AlertTitle>
           <AlertDescription className="space-y-1">
             <p>
