@@ -12,3 +12,4 @@ next-env.d.ts
 # geraria ruído em arquivos que só mudam por emenda formal.
 specs
 CLAUDE.md
+README.md

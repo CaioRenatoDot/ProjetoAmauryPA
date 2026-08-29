@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 // Três projetos, um por script de teste (03-test-strategy.md §2 e §10):
@@ -7,10 +8,18 @@ import { defineConfig } from "vitest/config";
 //
 // `test:unit` exclui explicitamente o benchmark: ele mede tempo e não deve
 // disputar CPU com o resto da suíte, nem inflar o orçamento de 90 s (D-17).
+// O alias @/ do tsconfig precisa ser repetido aqui: o Vitest resolve módulos
+// por conta própria e não lê os paths do TypeScript. Sem isto, as rotas do
+// App Router falham a importação dentro dos testes.
+const raiz = fileURLToPath(new URL("./src", import.meta.url));
+const resolve = { alias: { "@": raiz } };
+
 export default defineConfig({
+  resolve: { alias: { "@": raiz } },
   test: {
     projects: [
       {
+        resolve,
         test: {
           name: "unit",
           environment: "node",
@@ -19,6 +28,7 @@ export default defineConfig({
         },
       },
       {
+        resolve,
         test: {
           name: "api",
           environment: "node",
@@ -26,6 +36,7 @@ export default defineConfig({
         },
       },
       {
+        resolve,
         test: {
           name: "perf",
           environment: "node",

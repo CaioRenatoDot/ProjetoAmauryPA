@@ -75,13 +75,14 @@ de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` loc
 - [x] **T-015** ⛔ `engine/greedy.ts`: pré-processamento estático, ordenação determinística,
   uma construção gulosa sobre slots, **registro das candidatas pontuadas** e cálculo de
   `decidingFactor`. Suporte a `pinnedAllocations`.
-  - [ ] **Primeiro número a pedir:** a taxa de alocação sobre o seed. São 2.616 assentos
+  - [x] **Primeiro número a pedir:** a taxa de alocação sobre o seed. São 2.616 assentos
     para 2.634 pessoas — com o modelo de slot há folga (5.232 assentos-turno), mas em
     turno único a demanda supera a oferta. Isso é bom para demonstrar que otimizar
     importa, e arriscado se a taxa sair baixa: um dashboard com 60% de equipes alocadas
     passa a impressão errada na apresentação, mesmo estando correto. Se sair baixa,
     o ajuste é no seed, nunca na métrica.
-  - [x] Medido: 76/85 alocadas (89,4%), J = 76,09. Ver o relatório da sessão.
+  - [x] Medido: 72/85 alocadas (84,7%), J = 72,14 após D-28. Registrado no README como
+    baseline de regressão.
 - [x] **T-016** ⛔ `engine/diagnose.ts`: `infeasibilityState`, `reasonCode`, causa e
   encaminhamento computado (RF-12, RF-13), com coerência estado × código.
 - [x] **T-017** ⛔ `engine/portfolio.ts`: `K` construções (first-fit, padrão, perturbadas),
@@ -104,16 +105,15 @@ novos de slot exclusivo; `allocate()` roda sobre o seed e produz resultado váli
 
 - [x] **T-020** ⛔ `arbitraryScenario()` — gerador fast-check de cenários realistas, e o
   **corpus fixo de 30 cenários** (seed e `numRuns` fixos) usado pelos metamórficos (D-04).
-- [x] **T-021** ⛔ `invariants.test.ts` — INV-01 a INV-11 sobre 200 cenários.
+- [x] **T-021** ⛔ `invariants.test.ts` — INV-01 a INV-13 sobre 200 cenários.
   - [x] Remover `--passWithNoTests` do script `test:unit` — feito em T-010/T-011, quando
     `tests/engine/schema.test.ts` passou a existir.
 - [x] **T-022** ⛔ `metamorphic.test.ts` — MR-01 a MR-07 sobre o corpus fixo, com as
   assertivas estatísticas (limiar 90%, ε versionado) e impressão da taxa de conformidade.
 - [x] **T-023** ⛔ `baseline-comparison.test.ts` — 50 cenários, AC-05, delta médio de `J`,
   distribuição de `winningStart` e frequência de `DOMINANCE_GUARD_ACTIVE`.
-- [ ] **T-024** ⛔ `performance.test.ts` — p95 < 3s com 100 equipes / 120 salas (AC-06).
-  - [ ] Remover `--passWithNoTests` do script `test:perf`. Um benchmark que não roda é pior
-    que nenhum benchmark: ele passa.
+- [x] **T-024** ⛔ `performance.test.ts` — p95 < 3s com 100 equipes / 120 salas (AC-06).
+  - [x] Remover `--passWithNoTests` do script `test:perf` — feito em T-024.
 - [x] **T-025** ⛔ Estender o CI com `test:unit` e `test:perf`; publicar cobertura e os
   indicadores de qualidade no log.
 - [ ] **T-026** Corrigir o que a suíte revelar. Espere que MR-03 falhe na primeira execução —
@@ -126,24 +126,24 @@ referência para detectar regressão.
 
 ## Fase 3 — API e persistência (Dia 4)
 
-- [ ] **T-030** ⛔ `lib/mappers.ts`: Prisma ⇄ tipos do motor + `inputHash` (SHA-256 do
+- [x] **T-030** ⛔ `lib/mappers.ts`: Prisma ⇄ tipos do motor + `inputHash` (SHA-256 do
   snapshot normalizado, com chaves ordenadas).
-- [ ] **T-031** ⛔ CRUD: `/api/rooms`, `/api/sectors`, `/api/teams`, `/api/constraints`.
-- [ ] **T-032** ⛔ `POST /api/optimize` — executa, **mede a duração**, injeta o relógio real,
+- [x] **T-031** ⛔ CRUD: `/api/rooms`, `/api/sectors`, `/api/teams`, `/api/constraints`.
+- [x] **T-032** ⛔ `POST /api/optimize` — executa, **mede a duração**, injeta o relógio real,
   persiste `OptimizationRun` com `strategy`, `isBaseline`, pesos e `budgetExceeded`. Captura
   de erro grava `EngineError` e `status = FAILED`.
-- [ ] **T-033** ⛔ `POST /api/optimize/baseline` (`strategy = FIRST_FIT`, `isBaseline = true`).
-- [ ] **T-034** ⛔ `GET /api/runs`, `GET /api/runs/[id]`, `POST /api/runs/[id]/decision`
+- [x] **T-033** ⛔ `POST /api/optimize/baseline` (`strategy = FIRST_FIT`, `isBaseline = true`).
+- [x] **T-034** ⛔ `GET /api/runs`, `GET /api/runs/[id]`, `POST /api/runs/[id]/decision`
   (cria `RunDecision`, 409 na segunda, `ACCEPTED` atualiza `CurrentAllocation`).
-- [ ] **T-035** ⛔ `POST /api/runs/[id]/overrides` com revalidação e flag de violação.
-- [ ] **T-036** ⛔ `POST /api/allocations/validate` — revalidação sem persistência (RF-15).
-- [ ] **T-037** `GET /api/comparison` (mesmo conjunto de métricas nos dois lados) e
+- [x] **T-035** ⛔ `POST /api/runs/[id]/overrides` com revalidação e flag de violação.
+- [x] **T-036** ⛔ `POST /api/allocations/validate` — revalidação sem persistência (RF-15).
+- [x] **T-037** `GET /api/comparison` (mesmo conjunto de métricas nos dois lados) e
   `GET /api/metrics` (excluindo baseline).
-- [ ] **T-038** ⛔ `tests/api/` conforme §8 da estratégia de testes (AC-08, AC-09, AC-12,
+- [x] **T-038** ⛔ `tests/api/` conforme §8 da estratégia de testes (AC-08, AC-09, AC-12,
   AC-13).
   - [x] Remover `--passWithNoTests` do script `test:api` — feito em T-004, quando
     `tests/api/immutability.test.ts` passou a existir.
-  - [ ] O restante de §8: as demais rotas. A parte de imutabilidade (AC-08) já está
+  - [x] O restante de §8: as demais rotas. A parte de imutabilidade (AC-08) já está
     coberta por `immutability.test.ts`, escrita em T-004.
 
 **Portão 3:** `test:api` verde no CI; fluxo otimizar → auditar → decidir → sobrescrever

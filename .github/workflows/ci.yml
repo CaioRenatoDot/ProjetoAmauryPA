@@ -67,8 +67,10 @@ jobs:
       - name: Testes de API
         run: npm run test:api
 
-      # A etapa de benchmark entra em T-024, quando o teste de desempenho
-      # existir. Antes disso ela só passaria por não ter o que medir.
+      # Benchmark do motor (AC-06). Roda separado, em thread única, para reduzir
+      # a variância do runner compartilhado.
+      - name: Benchmark de desempenho
+        run: npm run test:perf -- --reporter=verbose
 
       - name: Build
         run: npm run build

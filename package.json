@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run --project unit",
     "test:api": "vitest run --project api",
-    "test:perf": "vitest run --project perf --passWithNoTests",
+    "test:perf": "vitest run --project perf",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
