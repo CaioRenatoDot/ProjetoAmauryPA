@@ -278,6 +278,44 @@ export interface Slot {
   shift: SlotShift;
 }
 
+/**
+ * Estado parcial da solução, lido pelos avaliadores DINÂMICOS (D-07).
+ *
+ * Os dois primeiros campos são índices imutáveis da entrada — estão aqui para que
+ * o `detail` da justificativa possa dizer "Desenvolvimento B está no andar 3" em
+ * vez de "t-13 está no andar 3". O Coordenador Geral lê esse texto.
+ *
+ * Os três últimos mudam a cada alocação, e é isso que torna um avaliador dinâmico.
+ */
+export interface AllocationState {
+  readonly teamsById: ReadonlyMap<string, Team>;
+  readonly sectorsById: ReadonlyMap<string, Sector>;
+  /** Chave do slot → id da equipe que o ocupa. Um slot, uma equipe (D-01). */
+  readonly occupiedSlots: ReadonlyMap<string, string>;
+  /** Setor → andares onde ele já tem equipe. Base de `SECTOR_SEPARATION`. */
+  readonly floorsBySector: ReadonlyMap<string, ReadonlySet<number>>;
+  /** Equipe → andar onde foi alocada. Base de `TEAM_PROXIMITY`. */
+  readonly floorByTeam: ReadonlyMap<string, number>;
+}
+
+/**
+ * Veredito de um avaliador. Três estados, não dois: "não se aplica" é diferente
+ * de "se aplica e está satisfeita".
+ *
+ * A tradução para o `status` da justificativa depende da severidade e acontece em
+ * um único lugar (`toConstraintCheck`): não aplicável → `NOT_APPLICABLE`;
+ * satisfeita → `PASS`; insatisfeita e SOFT → `NOT_MET`. Insatisfeita e HARD não
+ * vira check nenhum — a sala é filtrada e nunca chega a ter justificativa
+ * (Artigo III).
+ */
+export interface CheckResult {
+  applicable: boolean;
+  /** Sem significado quando `applicable` é `false`. */
+  satisfied: boolean;
+  /** Os NÚMEROS da decisão, não o enunciado da regra (RF-10). */
+  detail: string;
+}
+
 export const CHECK_STATUSES = ["PASS", "NOT_MET", "NOT_APPLICABLE"] as const;
 export type CheckStatus = (typeof CHECK_STATUSES)[number];
 

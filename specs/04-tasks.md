@@ -66,7 +66,7 @@ de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` loc
   Teste unitário: mesma seed ⇒ mesma sequência.
   - [x] Trocar a cópia local do mulberry32 em `prisma/seed.ts` por um import desta
     versão canônica — verificado que o hash dos dados de seed não mudou.
-- [ ] **T-013** ⛔ `engine/constraints.ts`: um avaliador por `kind`, assinatura uniforme
+- [x] **T-013** ⛔ `engine/constraints.ts`: um avaliador por `kind`, assinatura uniforme
   `(team, room, state, constraint) => CheckResult`, **separados em estáticos e dinâmicos**
   (D-07). Testes unitários por avaliador.
 - [ ] **T-014** ⛔ `engine/weights.ts` + `engine/scoring.ts`: `score(t, r)` local com as três
