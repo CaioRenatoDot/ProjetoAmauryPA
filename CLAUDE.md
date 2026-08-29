@@ -50,6 +50,10 @@ uma emenda à spec, que eu aprovo.
   a busca local foi cortada (D-03).
 - Nenhuma equipe some: ou está em `allocations`, ou em `unallocated` com motivo **e** estado
   de infactibilidade.
+- Nenhum script mantém `--passWithNoTests` depois que o primeiro teste real daquele projeto
+  existe. A flag é andaime da T-002: enquanto ela estiver lá, um glob quebrado passa verde.
+  As remoções estão como subitens em T-021 (`test:unit`), T-024 (`test:perf`) e T-038
+  (`test:api`).
 - Não afrouxe asserção de teste para o build passar. Se um teste falha, ou o código está
   errado, ou o teste está errado — e a segunda hipótese exige justificativa explícita.
   Se `test:unit` passar de 90 s, reduza o **corpus**, nunca as asserções.

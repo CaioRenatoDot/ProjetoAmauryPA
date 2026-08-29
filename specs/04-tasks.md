@@ -23,8 +23,9 @@ porque AC-10 depende dela; só a interface de pinagem continua cortável.
 - [x] **T-001** ⛔ Criar projeto Next.js 15 + TypeScript strict + Tailwind + shadcn/ui.
 - [x] **T-002** ⛔ Configurar Vitest, fast-check, ESLint, Prettier. Scripts `lint`,
   `typecheck`, `test:unit`, `test:api`, `test:perf`, `build`.
-- [ ] **T-003** ⛔ Regra de lint `no-restricted-imports` proibindo `src/engine/**` de
-  importar `app/`, `lib/`, `next/*`, `@prisma/client` (Artigo I).
+- [x] **T-003** ⛔ Regra de lint `no-restricted-imports` proibindo `src/engine/**` de
+  importar `app/`, `lib/`, `next/*`, `@prisma/client` (Artigo I). Cobre alias, caminho
+  relativo e `import type` — verificado com arquivo de prova descartável.
 - [ ] **T-004** ⛔ Schema Prisma completo (`02-technical-plan.md` §3), incluindo
   `RunDecision` e `CurrentAllocation` + `prisma migrate dev`.
 - [ ] **T-005** ⛔ `prisma/seed.ts` com PRNG semeado: 110 salas, 8 setores, 85 equipes,
@@ -79,11 +80,15 @@ novos de slot exclusivo; `allocate()` roda sobre o seed e produz resultado váli
 - [ ] **T-020** ⛔ `arbitraryScenario()` — gerador fast-check de cenários realistas, e o
   **corpus fixo de 30 cenários** (seed e `numRuns` fixos) usado pelos metamórficos (D-04).
 - [ ] **T-021** ⛔ `invariants.test.ts` — INV-01 a INV-11 sobre 200 cenários.
+  - [ ] Remover `--passWithNoTests` do script `test:unit`. Enquanto a flag existir, um glob
+    quebrado passa verde.
 - [ ] **T-022** ⛔ `metamorphic.test.ts` — MR-01 a MR-07 sobre o corpus fixo, com as
   assertivas estatísticas (limiar 90%, ε versionado) e impressão da taxa de conformidade.
 - [ ] **T-023** ⛔ `baseline-comparison.test.ts` — 50 cenários, AC-05, delta médio de `J`,
   distribuição de `winningStart` e frequência de `DOMINANCE_GUARD_ACTIVE`.
 - [ ] **T-024** ⛔ `performance.test.ts` — p95 < 3s com 100 equipes / 120 salas (AC-06).
+  - [ ] Remover `--passWithNoTests` do script `test:perf`. Um benchmark que não roda é pior
+    que nenhum benchmark: ele passa.
 - [ ] **T-025** ⛔ Estender o CI com `test:unit` e `test:perf`; publicar cobertura e os
   indicadores de qualidade no log.
 - [ ] **T-026** Corrigir o que a suíte revelar. Espere que MR-03 falhe na primeira execução —
@@ -111,6 +116,7 @@ referência para detectar regressão.
   `GET /api/metrics` (excluindo baseline).
 - [ ] **T-038** ⛔ `tests/api/` conforme §8 da estratégia de testes (AC-08, AC-09, AC-12,
   AC-13).
+  - [ ] Remover `--passWithNoTests` do script `test:api`.
 
 **Portão 3:** `test:api` verde no CI; fluxo otimizar → auditar → decidir → sobrescrever
 funciona via `curl`, e `CurrentAllocation` reflete o run aceito.
