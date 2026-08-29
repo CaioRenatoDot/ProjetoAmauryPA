@@ -63,7 +63,7 @@ if (resultado.passou) {
       "FALHA: o lint ACEITOU imports proibidos dentro de src/engine/.",
       "",
       "A regra que traduz o Artigo I deixou de morder. Verifique em eslint.config.mjs:",
-      "  - o bloco `files: [\"src/engine/**/*.ts\"]` ainda existe?",
+      '  - o bloco `files: ["src/engine/**/*.ts"]` ainda existe?',
       `  - a regra ${REGRA} ainda está como "error"?`,
       "  - os padrões de next/*, @prisma/*, @/generated/*, @/lib/* e ../* continuam no grupo?",
       "",

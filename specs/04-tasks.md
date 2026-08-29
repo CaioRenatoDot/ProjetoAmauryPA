@@ -36,7 +36,7 @@ porque AC-10 depende dela; só a interface de pinagem continua cortável.
   Os dados são projetados para tornar **todos** os `reasonCode` alcançáveis; as
   pré-condições estruturais de cada um estão verificadas em
   `tests/api/seed-scenarios.test.ts`.
-- [ ] **T-006** ⛔ `.github/workflows/ci.yml` mínimo (`npm ci` + `lint` + `typecheck` +
+- [x] **T-006** ⛔ `.github/workflows/ci.yml` mínimo (`npm ci` + `lint` + `typecheck` +
   `build`). Fazer o CI ficar verde **hoje**, com o projeto ainda vazio.
   - [ ] Etapa **verificação de isolamento do motor**: o CI recria
     `src/engine/__proof.ts` com as cinco importações proibidas (pacote, `import type`,
@@ -44,6 +44,11 @@ porque AC-10 depende dela; só a interface de pinagem continua cortável.
     Apaga o arquivo em seguida. Uma regra de proteção verificada manualmente uma única vez
     pode ser afrouxada sem ninguém perceber — esta etapa é o Artigo I virando verificação
     contínua em vez de pontual.
+  - [x] Verificado a partir de clone limpo: `migrate deploy` + `db seed` do zero.
+  - [x] Quebras deliberadas registradas em `docs/evidencias/isolamento-do-motor.md`.
+  - [ ] **Pendente de remoto:** criar o repositório no GitHub, dar push, capturar a aba
+    Actions com o job vermelho e proteger `main` exigindo o workflow verde
+    (Settings → Branches). Sem a proteção, o Artigo X não tem como ser cumprido.
 
 **Portão 0:** T-001 e T-002 compartilham um único portão (D-21) — os itens 2 e 3 da definição
 de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` local e CI verdes;
