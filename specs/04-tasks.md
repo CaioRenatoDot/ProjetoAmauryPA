@@ -190,12 +190,12 @@ sem erro de console.
 > tarde.
 
 - [ ] **T-060** 🔻 Teste E2E Playwright do roteiro de demonstração.
-- [ ] **T-061** ⛔ README: visão geral, arquitetura, como rodar, como testar, função objetivo
+- [x] **T-061** ⛔ README: visão geral, arquitetura, como rodar, como testar, função objetivo
   explicada, **limitações conhecidas** (heurística sem garantia de otimalidade nem de
   monotonicidade estrita, com as taxas de conformidade medidas), uso de IA no desenvolvimento.
-- [ ] **T-062** ⛔ Preencher a tabela de rastreabilidade (`03-test-strategy.md` §9) com os
+- [x] **T-062** ⛔ Preencher a tabela de rastreabilidade (`03-test-strategy.md` §9) com os
   nomes reais dos testes.
-- [ ] **T-063** ⛔ Capturas de evidência: explicabilidade, auditoria, monitoramento,
+- [x] **T-063** ⛔ Capturas de evidência: explicabilidade, auditoria, monitoramento,
   exceções, CI verde.
 - [ ] **T-064** ⛔ Ensaiar as 5 perguntas da demonstração final (§21 do enunciado).
 

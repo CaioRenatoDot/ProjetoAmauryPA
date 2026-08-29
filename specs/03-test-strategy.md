@@ -260,23 +260,63 @@ porque encolhê-lo degrada a resolução da taxa de conformidade.
 
 ## 9. Rastreabilidade
 
+Preenchida com os nomes reais dos testes. Um critério de aceitação que não corresponde a um
+teste automatizado é uma opinião (Artigo VIII); manter esta tabela atualizada é
+responsabilidade de quem altera o motor.
+
 | Critério | Verificado por |
 |---|---|
-| AC-01 | `invariants.test.ts › INV-01 capacidade nunca excedida` |
-| AC-02 | `invariants.test.ts › INV-02 nenhuma violação rígida` |
-| AC-03 | `invariants.test.ts › INV-05 toda alocação tem justificativa` |
-| AC-04 | `invariants.test.ts › INV-03, INV-06` |
-| AC-05 | `invariants.test.ts › INV-11 dominância sobre o first-fit` + `baseline-comparison.test.ts › portfólio nunca pontua abaixo do first-fit` |
-| AC-06 | `performance.test.ts › p95 abaixo de 3s` |
-| AC-07 | `metamorphic.test.ts › MR-07 determinismo` |
-| AC-08 | `api/runs.test.ts › auditoria imutável` |
-| AC-09 | `api/overrides.test.ts › intervenção registrada` |
-| AC-10 | `invariants.test.ts › INV-09 alocação pinada preservada` |
-| AC-11 | `invariants.test.ts › INV-10 summary coerente com decidingFactor` |
-| AC-12 | `api/comparison.test.ts › mesmo conjunto de métricas nos dois runs` |
-| AC-13 | `api/metrics.test.ts › métricas excluem baseline` |
+| AC-01 | `invariants.test.ts › INV-01 — capacidade nunca excedida (AC-01) › vale nos 200 cenários` |
+| AC-02 | `invariants.test.ts › INV-02 — nenhuma violação rígida (AC-02) › hardViolations é sempre vazio` |
+| AC-03 | `invariants.test.ts › INV-05 › alternativesEvaluated ≥ 1 e topAlternatives entre 0 e 3` · `schema.test.ts › explanationSchema — AC-03` · `portfolio.test.ts › T-018 — allocate() › devolve resultado válido contra o schema` |
+| AC-04 | `invariants.test.ts › INV-03 › toda equipe está em exatamente um dos dois lados` · `invariants.test.ts › INV-06 › state e reasonCode coerentes, suggestion não vazia` |
+| AC-05 | `invariants.test.ts › INV-11 › o vencedor nunca aloca menos que a construção k=0` · `baseline-comparison.test.ts › AC-05 — o portfólio nunca pontua abaixo do first-fit` |
+| AC-06 | `performance.test.ts › AC-06 — desempenho com 100 equipes e 120 salas › p95 abaixo de 3 s em 20 execuções` — medido: p50 31 ms, p95 39 ms |
+| AC-07 | `metamorphic.test.ts › MR-07 — determinismo sob repetição (ESTRITA, AC-07) › 10 execuções produzem hash idêntico` · `portfolio.test.ts › T-018 › MR-07 antecipado` |
+| AC-08 | `immutability.test.ts › Artigo VII — imutabilidade garantida por trigger` (6 testes) · `fluxo.test.ts › POST /api/optimize — AC-08` (6 testes) |
+| AC-09 | `fluxo.test.ts › POST /api/runs/[id]/overrides — AC-09, Artigo VI` (3 testes, incl. a sobrescrita que viola restrição rígida e conclui) |
+| AC-10 | `invariants.test.ts › INV-09 › o par pinado sai intacto, mesmo sendo a pior escolha` · `greedy.test.ts › pinagem (RF-17, AC-10)` (6 testes) |
+| AC-11 | `invariants.test.ts › INV-10 › frase não vazia e restrição sacrificada citada quando existe` · `scoring.test.ts › score local completo — exemplo conferido à mão › decidingFactor é PREFERRED_FLOOR, não FIT` |
+| AC-12 | `fluxo.test.ts › GET /api/comparison — AC-12 › devolve o mesmo conjunto de métricas para os dois runs` |
+| AC-13 | `fluxo.test.ts › GET /api/metrics — AC-13 › exclui runs de baseline dos agregados` |
 
-Esta tabela é entregável. Mantê-la atualizada é responsabilidade de quem altera o motor.
+### Invariantes sem critério de aceitação próprio
+
+| Invariante | Verificado por |
+|---|---|
+| INV-04 (RN-05, RN-06) | `invariants.test.ts › INV-04 › nunca aparece em allocations` |
+| INV-07 (RN-02, RN-03, D-01) | `invariants.test.ts › INV-07 › nenhum slot é dividido, e FULL_DAY toma os dois` · `greedy.test.ts › Fase 2 — slot exclusivo (D-01)` |
+| INV-08 (RF-08) | `invariants.test.ts › INV-08 › 0 ≤ J ≤ 100 e cada componente em [0,1]` |
+| INV-12 (D-27) | `invariants.test.ts › INV-12 › nenhum NOT_MET em HARD, e todo NOT_MET está contado` · `schema.test.ts › constraintCheckSchema — D-27` |
+| INV-13 (D-28) | `invariants.test.ts › INV-13 › derivado dos CAMPOS da equipe, não das linhas de Constraint` · `portfolio.test.ts › T-018 › INV-13` |
+
+### Relações metamórficas
+
+Todas em `metamorphic.test.ts`, sobre o corpus fixo de 30 cenários. As estatísticas
+imprimem a taxa de conformidade no log do CI (D-04):
+
+| Relação | Tipo | Conformidade medida |
+|---|---|---|
+| MR-01 adição de sala | estatística | 96,7% (29/30), pior desvio 1 equipe |
+| MR-02 relaxamento de restrição | estatística | 100,0% (23/23) |
+| MR-03 rótulos e permutação | **estrita** | 100% — pegou a dependência de ordem de entrada |
+| MR-04 escala de capacidade | estatística | 96,7% (29/30), pior desvio 1 equipe |
+| MR-05 remoção de equipe | estatística | 100,0% (29/29) |
+| MR-06 equipe impossível | estrita + estatística | 100,0% (30/30) |
+| MR-07 determinismo | **estrita** | 100% |
+
+Os sete `reasonCode` do diagnóstico são assertados um a um em
+`diagnose.test.ts › T-016 — os sete reasonCode são EMITIDOS, não só alcançáveis`.
+
+### Contagem
+
+```
+test:unit   198 testes   10 arquivos   877 ms
+test:api     34 testes    3 arquivos
+test:perf     4 testes    1 arquivo
+            ───────────
+            236 testes
+```
 
 ## 10. Pipeline CI/CD
 

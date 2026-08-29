@@ -124,7 +124,7 @@ function calcularRelaxamentos(
       roomsUnlocked: liberadas,
       description:
         `desativar ${alvo.kind} para ${team.name} liberaria ` +
-        `${liberadas} sala${liberadas === 1 ? "" : "s"} compatível${liberadas === 1 ? "" : "eis"}`,
+        `${liberadas} sala${liberadas === 1 ? "" : "s"} compatíve${liberadas === 1 ? "l" : "is"}`,
     });
   }
   return relaxamentos.sort((a, b) =>
