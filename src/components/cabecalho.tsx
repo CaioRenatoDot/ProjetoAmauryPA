@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
 import { gravarPerfil, lerPerfil, PERFIS, type Perfil } from "@/lib/perfil";
+import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/alocacao", rotulo: "Alocação", perfil: "CG" as const },
@@ -13,20 +13,38 @@ const LINKS = [
   { href: "/comparacao", rotulo: "Comparação", perfil: "CG" as const },
   { href: "/equipes", rotulo: "Equipes", perfil: "CS" as const },
   { href: "/restricoes", rotulo: "Restrições", perfil: null },
-  { href: "/salas", rotulo: "Salas", perfil: "CG" as const },
   { href: "/auditoria", rotulo: "Auditoria", perfil: "CG" as const },
 ];
+
+const CHAVE_TEMA = "sigec:tema";
 
 export function Cabecalho() {
   const caminho = usePathname();
   const [perfil, setPerfil] = useState<Perfil>("CG");
+  const [escuro, setEscuro] = useState(false);
 
-  useEffect(() => setPerfil(lerPerfil()), []);
+  useEffect(() => {
+    setPerfil(lerPerfil());
+    // O tema já foi aplicado pelo script de `layout.tsx`, antes da primeira
+    // pintura. Aqui só espelhamos o estado do DOM para o botão — recalcular a
+    // preferência abriria espaço para os dois discordarem.
+    setEscuro(document.documentElement.classList.contains("dark"));
+  }, []);
 
-  function trocar(p: Perfil) {
+  function alternarTema() {
+    const novo = !escuro;
+    setEscuro(novo);
+    document.documentElement.classList.toggle("dark", novo);
+    try {
+      window.localStorage.setItem(CHAVE_TEMA, novo ? "escuro" : "claro");
+    } catch {
+      // Armazenamento bloqueado: a escolha vale só nesta sessão.
+    }
+  }
+
+  function trocarPerfil(p: Perfil) {
     setPerfil(p);
     gravarPerfil(p);
-    // Recarrega para que as telas releiam os dados com o novo perfil no header.
     window.location.reload();
   }
 
@@ -34,31 +52,41 @@ export function Cabecalho() {
   const visiveis = LINKS.filter((l) => l.perfil === null || l.perfil === perfil);
 
   return (
-    <header className="border-b">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
-        <Link href="/" className="text-sm font-semibold tracking-tight">
-          SIGEC
+    <header className="bg-background/80 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 border-b backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-6">
+        <Link href="/" className="flex shrink-0 items-center gap-2">
+          <span className="bg-primary text-primary-foreground flex size-7 items-center justify-center rounded-md text-[0.65rem] font-bold tracking-tight">
+            SG
+          </span>
+          <span className="hidden text-sm font-semibold tracking-tight sm:inline">SIGEC</span>
         </Link>
-        <nav className="flex flex-1 flex-wrap gap-x-4 gap-y-1 text-sm">
-          {visiveis.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={cn(
-                "text-muted-foreground hover:text-foreground",
-                caminho === l.href && "text-foreground font-medium",
-              )}
-            >
-              {l.rotulo}
-            </Link>
-          ))}
+
+        <nav className="flex flex-1 items-center gap-0.5 overflow-x-auto">
+          {visiveis.map((l) => {
+            const ativo = caminho === l.href;
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={ativo ? "page" : undefined}
+                className={cn(
+                  "rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors",
+                  ativo
+                    ? "bg-accent text-accent-foreground font-medium"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted",
+                )}
+              >
+                {l.rotulo}
+              </Link>
+            );
+          })}
         </nav>
-        <div className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Perfil:</span>
+
+        <div className="flex shrink-0 items-center gap-2">
           <select
             value={perfil}
-            onChange={(e) => trocar(e.target.value as Perfil)}
-            className="border-input bg-background rounded-md border px-2 py-1 text-sm"
+            onChange={(e) => trocarPerfil(e.target.value as Perfil)}
+            className="border-input bg-background hover:bg-muted focus-visible:ring-ring/50 h-8 rounded-md border px-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
             aria-label="Perfil do usuário"
           >
             {(Object.keys(PERFIS) as Perfil[]).map((p) => (
@@ -67,6 +95,14 @@ export function Cabecalho() {
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={alternarTema}
+            aria-label={escuro ? "Usar tema claro" : "Usar tema escuro"}
+            className="border-input hover:bg-muted flex size-8 items-center justify-center rounded-md border text-sm transition-colors"
+          >
+            {escuro ? "☀" : "☾"}
+          </button>
         </div>
       </div>
     </header>
