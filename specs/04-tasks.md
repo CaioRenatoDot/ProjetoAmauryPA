@@ -20,7 +20,7 @@ porque AC-10 depende dela; só a interface de pinagem continua cortável.
 
 ## Fase 0 — Fundação (Dia 1, manhã)
 
-- [ ] **T-001** ⛔ Criar projeto Next.js 15 + TypeScript strict + Tailwind + shadcn/ui.
+- [x] **T-001** ⛔ Criar projeto Next.js 15 + TypeScript strict + Tailwind + shadcn/ui.
 - [ ] **T-002** ⛔ Configurar Vitest, fast-check, ESLint, Prettier. Scripts `lint`,
   `typecheck`, `test:unit`, `test:api`, `test:perf`, `build`.
 - [ ] **T-003** ⛔ Regra de lint `no-restricted-imports` proibindo `src/engine/**` de
