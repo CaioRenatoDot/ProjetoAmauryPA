@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  AlertTriangle,
+  GitCompare,
+  LayoutDashboard,
+  Moon,
+  ScrollText,
+  SlidersHorizontal,
+  Sparkles,
+  Sun,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -7,13 +18,13 @@ import { gravarPerfil, lerPerfil, PERFIS, type Perfil } from "@/lib/perfil";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/alocacao", rotulo: "Alocação", perfil: "CG" as const },
-  { href: "/dashboard", rotulo: "Dashboard", perfil: "CG" as const },
-  { href: "/excecoes", rotulo: "Exceções", perfil: "CG" as const },
-  { href: "/comparacao", rotulo: "Comparação", perfil: "CG" as const },
-  { href: "/equipes", rotulo: "Equipes", perfil: "CS" as const },
-  { href: "/restricoes", rotulo: "Restrições", perfil: null },
-  { href: "/auditoria", rotulo: "Auditoria", perfil: "CG" as const },
+  { href: "/alocacao", rotulo: "Alocação", icone: Sparkles, perfil: "CG" as const },
+  { href: "/dashboard", rotulo: "Dashboard", icone: LayoutDashboard, perfil: "CG" as const },
+  { href: "/excecoes", rotulo: "Exceções", icone: AlertTriangle, perfil: "CG" as const },
+  { href: "/comparacao", rotulo: "Comparação", icone: GitCompare, perfil: "CG" as const },
+  { href: "/equipes", rotulo: "Equipes", icone: Users, perfil: "CS" as const },
+  { href: "/restricoes", rotulo: "Restrições", icone: SlidersHorizontal, perfil: null },
+  { href: "/auditoria", rotulo: "Auditoria", icone: ScrollText, perfil: "CG" as const },
 ];
 
 const CHAVE_TEMA = "sigec:tema";
@@ -64,19 +75,21 @@ export function Cabecalho() {
         <nav className="flex flex-1 items-center gap-0.5 overflow-x-auto">
           {visiveis.map((l) => {
             const ativo = caminho === l.href;
+            const Icone = l.icone;
             return (
               <Link
                 key={l.href}
                 href={l.href}
                 aria-current={ativo ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors",
+                  "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors",
                   ativo
                     ? "bg-accent text-accent-foreground font-medium"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted",
                 )}
               >
-                {l.rotulo}
+                <Icone className="size-4 shrink-0" aria-hidden />
+                <span className="hidden md:inline">{l.rotulo}</span>
               </Link>
             );
           })}
@@ -99,9 +112,13 @@ export function Cabecalho() {
             type="button"
             onClick={alternarTema}
             aria-label={escuro ? "Usar tema claro" : "Usar tema escuro"}
-            className="border-input hover:bg-muted flex size-8 items-center justify-center rounded-md border text-sm transition-colors"
+            className="border-input hover:bg-muted hover:text-foreground text-muted-foreground flex size-8 items-center justify-center rounded-md border transition-colors"
           >
-            {escuro ? "☀" : "☾"}
+            {escuro ? (
+              <Sun className="size-4" aria-hidden />
+            ) : (
+              <Moon className="size-4" aria-hidden />
+            )}
           </button>
         </div>
       </div>

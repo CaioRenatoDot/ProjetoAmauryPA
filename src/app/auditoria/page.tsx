@@ -1,5 +1,6 @@
 "use client";
 
+import { Activity, Hash, ScrollText, ShieldAlert, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Indicador, Selo, Tabela, TituloPagina } from "@/components/layout-comum";
@@ -96,6 +97,7 @@ export default function AuditoriaPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
       <TituloPagina
+        icone={ScrollText}
         titulo="Auditoria e monitoramento"
         descricao="Toda execução gera registro imutável com autor, parâmetros e hash da entrada (Artigo VII). Não há botão de editar nem de excluir — o banco recusaria."
       />
@@ -111,7 +113,12 @@ export default function AuditoriaPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              <Indicador rotulo="Execuções" valor={String(metricas.execucoes)} />
+              <Indicador
+                rotulo="Execuções"
+                icone={Activity}
+                valor={String(metricas.execucoes)}
+                ordem={0}
+              />
               <Indicador
                 rotulo="Última duração"
                 valor={metricas.ultimaDuracaoMs === null ? "—" : `${metricas.ultimaDuracaoMs} ms`}
@@ -139,10 +146,17 @@ export default function AuditoriaPage() {
               <Indicador rotulo="Conflitos flexíveis" valor={String(metricas.totalConflitos)} />
               <Indicador
                 rotulo="Violações rígidas"
+                icone={ShieldAlert}
                 valor={String(metricas.violacoesRigidas)}
                 tom={metricas.violacoesRigidas > 0 ? "risco" : "positivo"}
+                ordem={6}
               />
-              <Indicador rotulo="Intervenções manuais" valor={String(metricas.intervencoesManuais)} />
+              <Indicador
+                rotulo="Intervenções manuais"
+                icone={User}
+                valor={String(metricas.intervencoesManuais)}
+                ordem={7}
+              />
               <Indicador
                 rotulo="Erros do motor"
                 valor={String(metricas.erros)}
@@ -193,9 +207,9 @@ export default function AuditoriaPage() {
                 <th>Autor</th>
                 <th>Estratégia</th>
                 <th>Status</th>
-                <th className="!text-right">Alocadas</th>
-                <th className="!text-right">J</th>
-                <th className="!text-right">ms</th>
+                <th className="text-right!">Alocadas</th>
+                <th className="text-right!">J</th>
+                <th className="text-right!">ms</th>
               </>
             }
           >
@@ -253,7 +267,8 @@ function DetalheRun({ detalhe }: { detalhe: Detalhe }) {
       </CardHeader>
       <CardContent className="space-y-4 text-sm">
         <div>
-          <p className="text-muted-foreground text-xs">
+          <p className="rotulo-campo flex items-center gap-1.5">
+            <Hash className="size-3 shrink-0" aria-hidden />
             Hash do snapshot de entrada — duas execuções com o mesmo hash partiram dos mesmos dados
             (RF-24)
           </p>
@@ -322,7 +337,9 @@ function DetalheRun({ detalhe }: { detalhe: Detalhe }) {
                       {new Date(o.createdAt).toLocaleString("pt-BR")}
                     </span>
                     {o.overridesHardConstraint && (
-                      <Selo tom="risco">violou restrição rígida</Selo>
+                      <Selo tom="risco" icone={ShieldAlert}>
+                        violou restrição rígida
+                      </Selo>
                     )}
                   </div>
                   <p className="mt-0.5 text-xs">{o.justification}</p>
@@ -335,7 +352,6 @@ function DetalheRun({ detalhe }: { detalhe: Detalhe }) {
     </Card>
   );
 }
-
 
 function Campo({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (

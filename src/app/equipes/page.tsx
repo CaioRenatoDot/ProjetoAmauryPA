@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleAlert, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,7 @@ export default function EquipesPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <TituloPagina
+        icone={Users}
         titulo="Equipes"
         descricao="O Coordenador de Setor enxerga e edita apenas o próprio setor (§2)."
         acoes={
@@ -95,6 +97,7 @@ export default function EquipesPage() {
 
       {erro !== null && (
         <Alert variant="destructive">
+          <CircleAlert className="size-4" aria-hidden />
           <AlertTitle>Erro</AlertTitle>
           <AlertDescription>{erro}</AlertDescription>
         </Alert>
@@ -126,54 +129,54 @@ export default function EquipesPage() {
               </>
             }
           >
-              {equipes.map((e) => (
-                <tr key={e.id}>
-                  <td className="font-medium">{e.name}</td>
-                  <td className="text-muted-foreground text-xs">{e.shift}</td>
-                  <td className="text-muted-foreground">{e.priority}</td>
-                  <td>
-                    {editando === e.id ? (
-                      <Input
-                        autoFocus
-                        type="number"
-                        min={1}
-                        value={valor}
-                        onChange={(ev) => setValor(ev.target.value)}
-                        onKeyDown={(ev) => {
-                          if (ev.key === "Enter") void salvar(e);
-                          if (ev.key === "Escape") setEditando(null);
-                        }}
-                        className="h-8 w-24"
-                      />
-                    ) : (
-                      <span className="tabular-nums">{e.size}</span>
-                    )}
-                  </td>
-                  <td className="text-right">
-                    {editando === e.id ? (
-                      <span className="flex justify-end gap-1">
-                        <Button size="sm" onClick={() => void salvar(e)}>
-                          Salvar
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setEditando(null)}>
-                          Cancelar
-                        </Button>
-                      </span>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          setEditando(e.id);
-                          setValor(String(e.size));
-                        }}
-                      >
-                        Editar
+            {equipes.map((e) => (
+              <tr key={e.id}>
+                <td className="font-medium">{e.name}</td>
+                <td className="text-muted-foreground text-xs">{e.shift}</td>
+                <td className="text-muted-foreground">{e.priority}</td>
+                <td>
+                  {editando === e.id ? (
+                    <Input
+                      autoFocus
+                      type="number"
+                      min={1}
+                      value={valor}
+                      onChange={(ev) => setValor(ev.target.value)}
+                      onKeyDown={(ev) => {
+                        if (ev.key === "Enter") void salvar(e);
+                        if (ev.key === "Escape") setEditando(null);
+                      }}
+                      className="h-8 w-24"
+                    />
+                  ) : (
+                    <span className="tabular-nums">{e.size}</span>
+                  )}
+                </td>
+                <td className="text-right">
+                  {editando === e.id ? (
+                    <span className="flex justify-end gap-1">
+                      <Button size="sm" onClick={() => void salvar(e)}>
+                        Salvar
                       </Button>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                      <Button size="sm" variant="ghost" onClick={() => setEditando(null)}>
+                        Cancelar
+                      </Button>
+                    </span>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setEditando(e.id);
+                        setValor(String(e.size));
+                      }}
+                    >
+                      Editar
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
           </Tabela>
           {equipes.length === 0 && (
             <p className="text-muted-foreground p-6 text-center text-sm">

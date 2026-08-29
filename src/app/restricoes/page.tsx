@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleAlert, ShieldAlert, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -72,12 +73,14 @@ export default function RestricoesPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
       <TituloPagina
+        icone={SlidersHorizontal}
         titulo="Restrições"
         descricao={`${restricoes.filter((c) => c.active).length} ativa(s) de ${restricoes.length}. Rígidas filtram candidatas; flexíveis entram na pontuação como penalidade.`}
       />
 
       {erro !== null && (
         <Alert variant="destructive">
+          <CircleAlert className="size-4" aria-hidden />
           <AlertTitle>Erro</AlertTitle>
           <AlertDescription>{erro}</AlertDescription>
         </Alert>
@@ -103,7 +106,10 @@ export default function RestricoesPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-medium">{c.kind}</span>
-                    <Selo tom={c.severity === "HARD" ? "risco" : "info"}>
+                    <Selo
+                      tom={c.severity === "HARD" ? "risco" : "info"}
+                      icone={c.severity === "HARD" ? ShieldAlert : undefined}
+                    >
                       {c.severity === "HARD" ? "rígida" : "flexível"}
                     </Selo>
                     {implicita && <Selo tom="neutro">implícita</Selo>}
