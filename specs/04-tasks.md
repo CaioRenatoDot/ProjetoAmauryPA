@@ -30,9 +30,12 @@ porque AC-10 depende dela; só a interface de pinagem continua cortável.
   `RunDecision` e `CurrentAllocation` + `prisma migrate dev`. Imutabilidade do Artigo VII
   garantida por triggers SQLite `BEFORE UPDATE`/`BEFORE DELETE`, não por convenção da
   camada de dados.
-- [ ] **T-005** ⛔ `prisma/seed.ts` com PRNG semeado: 110 salas, 8 setores, 85 equipes,
+- [x] **T-005** ⛔ `prisma/seed.ts` com PRNG semeado: 110 salas, 8 setores, 85 equipes,
   12 restrições, incluindo a Equipe Delta de 92 pessoas e ao menos um caso que produza
   `EXHAUSTED_DURING_CONSTRUCTION`.
+  Os dados são projetados para tornar **todos** os `reasonCode` alcançáveis; as
+  pré-condições estruturais de cada um estão verificadas em
+  `tests/api/seed-scenarios.test.ts`.
 - [ ] **T-006** ⛔ `.github/workflows/ci.yml` mínimo (`npm ci` + `lint` + `typecheck` +
   `build`). Fazer o CI ficar verde **hoje**, com o projeto ainda vazio.
   - [ ] Etapa **verificação de isolamento do motor**: o CI recria
@@ -56,6 +59,8 @@ de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` loc
   AC-03) e validação dos pesos (soma = 1 ± 1e-6 — D-15).
 - [ ] **T-012** ⛔ `engine/random.ts`: PRNG mulberry32 semeado + `shuffle` determinístico.
   Teste unitário: mesma seed ⇒ mesma sequência.
+  - [ ] Trocar a cópia local do mulberry32 em `prisma/seed.ts` por um import desta
+    versão canônica.
 - [ ] **T-013** ⛔ `engine/constraints.ts`: um avaliador por `kind`, assinatura uniforme
   `(team, room, state, constraint) => CheckResult`, **separados em estáticos e dinâmicos**
   (D-07). Testes unitários por avaliador.

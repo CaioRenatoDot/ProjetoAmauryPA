@@ -131,6 +131,27 @@ describe("Artigo VII — imutabilidade garantida por trigger", () => {
     );
   });
 
+  // Ponto cego do mecanismo: os triggers vivem na migração, não no schema.prisma.
+  // Um `prisma migrate reset` normal os recria, porque reaplica o SQL da migração —
+  // mas regenerar as migrações a partir do schema os apagaria SILENCIOSAMENTE, e
+  // nada no schema denunciaria a falta. Os cinco testes acima passariam a falhar,
+  // mas só depois de alguém notar; este falha apontando a causa exata.
+  it("os seis triggers existem no banco", async () => {
+    const linhas = await prisma.$queryRawUnsafe<{ name: string }[]>(
+      `SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name`,
+    );
+    const nomes = linhas.map((l) => l.name);
+
+    expect(nomes).toEqual([
+      "OptimizationRun_sem_delete",
+      "OptimizationRun_sem_update",
+      "Override_sem_delete",
+      "Override_sem_update",
+      "RunDecision_sem_delete",
+      "RunDecision_sem_update",
+    ]);
+  });
+
   it("aceita uma única decisão por run", async () => {
     const run = await novoRun();
     await prisma.runDecision.create({

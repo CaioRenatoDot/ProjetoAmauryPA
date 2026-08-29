@@ -35,6 +35,8 @@ resolvidas por decisão explícita, e não por improviso durante a implementaç�
 | D-22 | Regra de dominância na seleção do vencedor do portfólio | 00 Art. IX · 01 RF-09, AC-05 · 02 §5, §6 · 03 §3, §5, §9 |
 | D-23 | `/salas` somente-leitura; `/equipes` e `/restricoes` editáveis no essencial | 04 Fase 4 |
 | D-24 | `noUncheckedIndexedAccess` ligado desde o andaime | 00 Art. I · CLAUDE.md · `tsconfig.json` |
+| D-25 | Imutabilidade por trigger no banco, não por convenção da camada de dados | 00 Art. VII · 02 §3 · 03 §8 · `prisma/migrations/*/migration.sql` |
+| D-26 | A regra do Artigo I cobre o client gerado em `src/generated` | 00 Art. I · CLAUDE.md · `eslint.config.mjs` |
 
 ---
 
@@ -554,6 +556,76 @@ compilador entenda, não em uma asserção que ele é obrigado a acreditar.
 **Consequência.** Some-se ao Artigo I: o motor é puro *e* não confia em índices. As duas
 regras servem ao mesmo fim — tornar o comportamento do motor derivável do código, sem precisar
 executá-lo para descobrir o que acontece.
+
+## D-25 — Imutabilidade por trigger no banco, não por convenção da camada de dados
+
+**Problema.** O Artigo VII exige que `OptimizationRun`, `RunDecision` e `Override` sejam
+append-only, mas o Prisma **expõe `update` e `delete` em todo model**. O plano §3 dizia que
+"a camada de dados expõe apenas `create` e `findMany` para essas tabelas" — o que é uma
+convenção, não uma garantia. Basta um `prisma.optimizationRun.update(...)` distraído, um
+script de correção rodado na véspera da demonstração, ou uma edição no Prisma Studio, e a
+trilha de auditoria é alterada sem deixar rastro. Um sistema cujo argumento central é "confie
+na recomendação porque tudo é auditável" não pode apoiar essa auditoria em disciplina de
+quem escreve o código.
+
+**Decisão.** Triggers `BEFORE UPDATE` e `BEFORE DELETE` no próprio SQLite, criados na
+migração inicial, que abortam a operação com `RAISE(ABORT, ...)`:
+
+```sql
+CREATE TRIGGER "OptimizationRun_sem_update"
+BEFORE UPDATE ON "OptimizationRun"
+BEGIN
+  SELECT RAISE(ABORT, 'Artigo VII: OptimizationRun e append-only; UPDATE proibido.');
+END;
+```
+
+`CurrentAllocation` fica deliberadamente **de fora**: é ponteiro para o run vigente, não
+registro histórico, e precisa ser atualizável (D-13).
+
+**Alternativa descartada.** Prisma Client Extensions (`$extends`) interceptando `update` e
+`delete` nesses models e lançando erro.
+
+**Motivo.** A extensão é contornável por **qualquer caminho que não passe pelo client**:
+`$executeRaw`, Prisma Studio, um segundo `PrismaClient` instanciado sem a extensão, ou o
+binário `sqlite3` aberto direto no arquivo. Ela dá erro mais legível, mas protege exatamente
+nos cenários em que ninguém estava tentando burlar nada — e falha nos cenários em que a
+proteção importa. O trigger inverte isso: quem recusa é o banco, então a regra vale para todo
+acesso, incluindo acesso direto ao arquivo `.db`.
+
+**Consequências.**
+
+- A proteção **sobrevive a acesso direto ao arquivo `.db`**. Isso é o que torna a auditoria
+  demonstrável: não é preciso confiar na aplicação para confiar no registro.
+- O erro que chega ao desenvolvedor é opaco. O Prisma agrupa os subtipos de constraint do
+  SQLite e reporta `SQLITE_CONSTRAINT_TRIGGER` como "Foreign key constraint violated". Por
+  isso `tests/api/immutability.test.ts` não asserta mensagem no caminho do client: asserta que
+  a operação **rejeita e o dado permanece intacto**, e verifica a mensagem do trigger apenas
+  no caminho de SQL cru, onde ela chega limpa. O estado do banco é o oráculo confiável; a
+  mensagem de erro, não.
+- **Ponto cego assumido:** o trigger vive na migração, não no `schema.prisma`. Se alguém
+  regenerar as migrações a partir do schema, os triggers desaparecem silenciosamente e nada
+  no schema denuncia a ausência. Endereçado por um teste que consulta `sqlite_master` e falha
+  se qualquer um dos seis triggers sumir, e por um aviso em CLAUDE.md.
+
+## D-26 — A regra do Artigo I cobre o client gerado em `src/generated`
+
+**Problema.** A regra de lint da T-003 bloqueava `@prisma/client`, mas o Prisma 7 gera o
+client como **código-fonte TypeScript dentro de `src/`**, em `src/generated/prisma/`. O
+caminho `import type { Room } from "@/generated/prisma/client"` não batia em nenhum padrão —
+e é justamente o mais tentador de todos: parece um import local qualquer, o tipo tem
+exatamente o nome que o motor quer, e não há pacote externo envolvido para levantar suspeita.
+
+**Decisão.** Acrescentar `@/generated`, `@/generated/*`, `**/generated` e `**/generated/*`
+aos padrões proibidos em `src/engine/**`, e `@prisma/*` para cobrir os adaptadores de driver.
+
+**Motivo.** Isto não é ajuste de compatibilidade: é o fechamento de uma brecha real que a
+T-003 deixou aberta. Reaproveitar `Room` gerado pelo Prisma acoplaria o motor ao schema do
+banco — uma coluna renomeada em uma migração passaria a quebrar o motor, e o motor deixaria
+de ser função pura dos seus próprios tipos. O domínio é definido em `engine/types.ts`; a
+conversão acontece na fronteira, em `lib/mappers.ts` (T-030).
+
+**Verificação.** Provado com arquivo descartável em `src/engine/`: dois erros de lint, um
+pelo alias e um pelo caminho relativo, ambos em `import type`.
 
 ---
 

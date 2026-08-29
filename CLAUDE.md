@@ -50,6 +50,12 @@ uma emenda à spec, que eu aprovo.
   a busca local foi cortada (D-03).
 - Nenhuma equipe some: ou está em `allocations`, ou em `unallocated` com motivo **e** estado
   de infactibilidade.
+- A imutabilidade da auditoria são **triggers SQLite que vivem na migração**, não no
+  `schema.prisma` (D-25). `prisma migrate reset` os recria, porque reaplica o SQL da
+  migração — mas **regenerar as migrações a partir do schema os apaga silenciosamente**, e
+  nada no schema denuncia a falta. Se precisar recriar migrações do zero, copie o bloco de
+  triggers para a migração nova. O teste `immutability.test.ts › os seis triggers existem no
+  banco` é a rede de segurança; se ele falhar, a auditoria está desprotegida.
 - Nenhum script mantém `--passWithNoTests` depois que o primeiro teste real daquele projeto
   existe. A flag é andaime da T-002: enquanto ela estiver lá, um glob quebrado passa verde.
   As remoções estão como subitens em T-021 (`test:unit`), T-024 (`test:perf`) e T-038
