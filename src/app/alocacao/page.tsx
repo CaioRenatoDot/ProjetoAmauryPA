@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { PainelExplicabilidade } from "@/components/explicabilidade";
 import { DialogoSobrescrita } from "@/components/sobrescrita";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Indicador, Selo, Tabela, TituloPagina, Vazio } from "@/components/layout-comum";
 import type { Allocation, AllocationResult } from "@/engine/types";
 import { api } from "@/lib/perfil";
 import { cn } from "@/lib/utils";
@@ -96,14 +96,11 @@ export default function AlocacaoPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Alocação</h1>
-          <p className="text-muted-foreground text-sm">
-            O sistema recomenda; a decisão final é sua (Artigo VI).
-          </p>
-        </div>
-        <div className="flex gap-2">
+      <TituloPagina
+        titulo="Alocação"
+        descricao="O sistema recomenda; a decisão final é sua (Artigo VI)."
+        acoes={
+          <>
           <Button onClick={() => void otimizar()} disabled={carregando}>
             {carregando ? "Otimizando…" : "Gerar Alocação Otimizada"}
           </Button>
@@ -117,13 +114,14 @@ export default function AlocacaoPage() {
               </Button>
             </>
           )}
-          {decisao !== null && (
-            <Badge variant={decisao === "ACCEPTED" ? "default" : "secondary"}>
-              {decisao === "ACCEPTED" ? "Aceita" : "Rejeitada"}
-            </Badge>
-          )}
-        </div>
-      </div>
+            {decisao !== null && (
+              <Selo tom={decisao === "ACCEPTED" ? "positivo" : "neutro"}>
+                {decisao === "ACCEPTED" ? "Execução aceita" : "Execução rejeitada"}
+              </Selo>
+            )}
+          </>
+        }
+      />
 
       {avisoSobrescrita !== null && (
         <Alert>
@@ -152,28 +150,23 @@ export default function AlocacaoPage() {
       )}
 
       {resultado === null ? (
-        <Card>
-          <CardContent className="text-muted-foreground py-10 text-center text-sm">
-            Nenhuma execução ainda. Use <strong>Gerar Alocação Otimizada</strong> para produzir uma
-            proposta.
-          </CardContent>
-        </Card>
+        <Vazio
+          titulo="Nenhuma execução ainda"
+          texto="Use Gerar Alocação Otimizada para produzir uma proposta. Nada é exibido antes disso — zeros no lugar de dado ausente pareceriam resultado."
+        />
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <Indicador titulo="Pontuação (J)" valor={resultado.score.toFixed(2)} destaque />
+            <Indicador rotulo="Pontuação (J)" valor={resultado.score.toFixed(2)} destaque />
             <Indicador
-              titulo="Equipes alocadas"
+              rotulo="Equipes alocadas"
               valor={`${resultado.allocations.length}/${resultado.allocations.length + resultado.unallocated.length}`}
             />
-            <Indicador titulo="Aproveitamento (O)" valor={pct(resultado.metrics.O)} />
+            <Indicador rotulo="Aproveitamento (O)" valor={pct(resultado.metrics.O)} />
+            <Indicador rotulo="Ocupação do prédio" valor={pct(resultado.metrics.buildingOccupancy)} />
+            <Indicador rotulo="Assentos ociosos" valor={String(resultado.metrics.idleSeats)} />
             <Indicador
-              titulo="Ocupação do prédio"
-              valor={pct(resultado.metrics.buildingOccupancy)}
-            />
-            <Indicador titulo="Assentos ociosos" valor={String(resultado.metrics.idleSeats)} />
-            <Indicador
-              titulo="Duração"
+              rotulo="Duração"
               valor={duracao === null ? "—" : `${duracao} ms`}
               nota={`construção k=${resultado.winningStart}`}
             />
@@ -199,22 +192,23 @@ export default function AlocacaoPage() {
                 </p>
               </CardHeader>
               <CardContent className="p-0">
-                <div className="max-h-[32rem] overflow-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-muted/50 sticky top-0">
-                      <tr className="text-left">
-                        <th className="px-3 py-2 font-medium">Equipe</th>
-                        <th className="px-3 py-2 font-medium">Pes.</th>
-                        <th className="px-3 py-2 font-medium">Sala</th>
-                        <th className="px-3 py-2 font-medium">Cap.</th>
-                        <th className="px-3 py-2 font-medium">And.</th>
-                        <th className="px-3 py-2 font-medium">Turno</th>
-                        <th className="px-3 py-2 text-right font-medium">Ocup.</th>
-                        <th className="px-3 py-2 font-medium">Justificativa</th>
-                        <th className="px-3 py-2" />
-                      </tr>
-                    </thead>
-                    <tbody>
+                <Tabela
+                  alturaMaxima="max-h-[34rem]"
+                  cabecalho={
+                    <>
+                      <th>Equipe</th>
+                      <th>Pes.</th>
+                      <th>Sala</th>
+                      <th>Cap.</th>
+                      <th>And.</th>
+                      <th>Turno</th>
+                      <th className="!text-right">Ocup.</th>
+                      <th>Justificativa</th>
+                      <th />
+                    </>
+                  }
+                >
+                  <>
                       {resultado.allocations.map((a) => {
                         const sacrificou = a.explanation.checks.some((c) => c.status === "NOT_MET");
                         return (
@@ -222,31 +216,28 @@ export default function AlocacaoPage() {
                             key={a.teamId}
                             onClick={() => setSelecionada(a)}
                             className={cn(
-                              "hover:bg-muted/50 cursor-pointer border-t",
-                              selecionada?.teamId === a.teamId && "bg-muted",
+                              "cursor-pointer",
+                              selecionada?.teamId === a.teamId &&
+                                "bg-accent/60 ring-primary/30 ring-1 ring-inset",
                             )}
                           >
-                            <td className="px-3 py-1.5">{a.teamName}</td>
-                            <td className="px-3 py-1.5 tabular-nums">{a.teamSize}</td>
-                            <td className="px-3 py-1.5 font-mono">{a.roomCode}</td>
-                            <td className="px-3 py-1.5 tabular-nums">{a.capacity}</td>
-                            <td className="px-3 py-1.5 tabular-nums">{a.floor}</td>
-                            <td className="px-3 py-1.5 text-xs">{a.shift}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">
-                              {Math.round(a.occupancy * 100)}%
-                            </td>
-                            <td className="px-3 py-1.5">
+                            <td className="font-medium">{a.teamName}</td>
+                            <td>{a.teamSize}</td>
+                            <td className="font-mono">{a.roomCode}</td>
+                            <td className="text-muted-foreground">{a.capacity}</td>
+                            <td className="text-muted-foreground">{a.floor}</td>
+                            <td className="text-muted-foreground text-xs">{a.shift}</td>
+                            <td className="text-right">{Math.round(a.occupancy * 100)}%</td>
+                            <td>
                               {/* O marcador na LISTA, não só no painel: quem varre a
                                   tabela precisa enxergar onde houve troca. */}
                               {sacrificou ? (
-                                <span className="rounded border border-amber-600/50 bg-amber-500/15 px-1.5 py-0.5 text-xs text-amber-800 dark:text-amber-200">
-                                  abriu mão de algo
-                                </span>
+                                <Selo tom="atencao">abriu mão de algo</Selo>
                               ) : (
                                 <span className="text-muted-foreground text-xs">tudo atendido</span>
                               )}
                             </td>
-                            <td className="px-3 py-1.5 text-right">
+                            <td className="text-right">
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -261,13 +252,12 @@ export default function AlocacaoPage() {
                           </tr>
                         );
                       })}
-                    </tbody>
-                  </table>
-                </div>
+                  </>
+                </Tabela>
               </CardContent>
             </Card>
 
-            <Card className="lg:sticky lg:top-6 lg:self-start">
+            <Card className="lg:sticky lg:top-20 lg:self-start">
               <CardHeader>
                 <CardTitle className="text-base">Por que esta sala?</CardTitle>
               </CardHeader>
@@ -286,26 +276,3 @@ export default function AlocacaoPage() {
   );
 }
 
-function Indicador({
-  titulo,
-  valor,
-  nota,
-  destaque,
-}: {
-  titulo: string;
-  valor: string;
-  nota?: string;
-  destaque?: boolean;
-}) {
-  return (
-    <Card>
-      <CardContent className="px-4 py-3">
-        <p className="text-muted-foreground text-xs">{titulo}</p>
-        <p className={cn("tabular-nums", destaque ? "text-2xl font-semibold" : "text-lg")}>
-          {valor}
-        </p>
-        {nota !== undefined && <p className="text-muted-foreground text-xs">{nota}</p>}
-      </CardContent>
-    </Card>
-  );
-}

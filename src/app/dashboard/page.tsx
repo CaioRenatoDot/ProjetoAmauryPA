@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Indicador, TituloPagina, Vazio } from "@/components/layout-comum";
 import type { AllocationResult } from "@/engine/types";
 import { api } from "@/lib/perfil";
 import { cn } from "@/lib/utils";
@@ -29,11 +30,13 @@ function pct(v: number): string {
   return `${(v * 100).toFixed(1)}%`;
 }
 
-const CHEIO = { limite: 1.01, rotulo: "cheio", classe: "bg-amber-500/70" } as const;
+// Faixas com as cores semânticas do tema: "cheio" usa o token de atenção, não
+// um amber solto — assim a escala continua legível no modo escuro.
+const CHEIO = { limite: 1.01, rotulo: "cheio", classe: "bg-warning/70" } as const;
 const FAIXAS = [
   { limite: 0, rotulo: "vazio", classe: "bg-muted" },
-  { limite: 0.5, rotulo: "subutilizado", classe: "bg-sky-500/40" },
-  { limite: 0.85, rotulo: "adequado", classe: "bg-emerald-500/60" },
+  { limite: 0.5, rotulo: "subutilizado", classe: "bg-chart-2/45" },
+  { limite: 0.85, rotulo: "adequado", classe: "bg-success/60" },
   CHEIO,
 ] as const;
 
@@ -57,11 +60,16 @@ export default function DashboardPage() {
       .finally(() => setCarregando(false));
   }, []);
 
-  if (carregando) return <Vazio texto="Carregando…" />;
+  if (carregando) return <Envoltorio><Vazio titulo="Carregando…" texto="Buscando a alocação vigente." /></Envoltorio>;
   if (atual?.resultado == null || atual.run === null) {
     // Sem alocação aceita, não há indicadores. Zeros aqui pareceriam resultado.
     return (
-      <Vazio texto="Nenhuma alocação vigente. Gere uma proposta em Alocação e aceite-a para que o dashboard tenha o que mostrar." />
+      <Envoltorio>
+        <Vazio
+          titulo="Nenhuma alocação vigente"
+          texto="Gere uma proposta em Alocação e aceite-a para que o dashboard tenha o que mostrar. Zeros aqui pareceriam resultado."
+        />
+      </Envoltorio>
     );
   }
 
@@ -89,50 +97,54 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground text-sm">
-          Alocação vigente · execução {atual.run.id.slice(0, 10)}… ·{" "}
-          {new Date(atual.run.createdAt).toLocaleString("pt-BR")}
-        </p>
-      </div>
+      <TituloPagina
+        titulo="Dashboard"
+        descricao={
+          <>
+            Alocação vigente · execução{" "}
+            <span className="font-mono text-xs">{atual.run.id.slice(0, 10)}…</span> ·{" "}
+            {new Date(atual.run.createdAt).toLocaleString("pt-BR")}
+          </>
+        }
+      />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Cartao
-          titulo="Ocupação do prédio"
+        <Indicador
+          rotulo="Ocupação do prédio"
           valor={pct(r.metrics.buildingOccupancy)}
           nota="pessoas-slot ÷ capacidade × 2 turnos"
         />
-        <Cartao
-          titulo="Aproveitamento dos espaços em uso"
+        <Indicador
+          rotulo="Aproveitamento dos espaços em uso"
           valor={pct(r.metrics.O)}
           nota="só os slots ocupados"
         />
-        <Cartao
-          titulo="Assentos ociosos"
+        <Indicador
+          rotulo="Assentos ociosos"
           valor={String(r.metrics.idleSeats)}
           nota="dentro dos slots ocupados"
         />
-        <Cartao titulo="Pontuação (J)" valor={r.score.toFixed(2)} nota="0 a 100" />
-        <Cartao
-          titulo="Pessoas alocadas"
+        <Indicador rotulo="Pontuação (J)" valor={r.score.toFixed(2)} nota="0 a 100" destaque />
+        <Indicador
+          rotulo="Pessoas alocadas"
           valor={`${pessoasAlocadas}`}
           nota={`de ${pessoasAlocadas + pessoasFora} que disputam espaço`}
         />
-        <Cartao
-          titulo="Equipes sem sala"
+        <Indicador
+          rotulo="Equipes sem sala"
           valor={`${r.unallocated.length}/${total}`}
           nota={`${pessoasFora} pessoas`}
         />
-        <Cartao
-          titulo="Slots ocupados"
+        <Indicador
+          rotulo="Slots ocupados"
           valor={`${slotsOcupados}/${slotsTotais}`}
           nota={`${slotsTotais - slotsOcupados} livres`}
         />
-        <Cartao
-          titulo="Restrições violadas"
+        <Indicador
+          rotulo="Restrições violadas"
           valor={`${r.metrics.hardViolations} rígidas · ${r.metrics.softViolations} flexíveis`}
           nota="rígidas devem ser sempre 0"
+          tom={r.metrics.hardViolations > 0 ? "risco" : "neutro"}
         />
       </div>
 
@@ -212,26 +224,6 @@ export default function DashboardPage() {
   );
 }
 
-function Cartao({ titulo, valor, nota }: { titulo: string; valor: string; nota?: string }) {
-  return (
-    <Card>
-      <CardContent className="px-4 py-3">
-        <p className="text-muted-foreground text-xs">{titulo}</p>
-        <p className="text-xl font-semibold tabular-nums">{valor}</p>
-        {nota !== undefined && <p className="text-muted-foreground text-xs">{nota}</p>}
-      </CardContent>
-    </Card>
-  );
-}
-
-function Vazio({ texto }: { texto: string }) {
-  return (
-    <div className="mx-auto max-w-3xl p-6">
-      <Card>
-        <CardContent className="text-muted-foreground py-10 text-center text-sm">
-          {texto}
-        </CardContent>
-      </Card>
-    </div>
-  );
+function Envoltorio({ children }: { children: React.ReactNode }) {
+  return <div className="mx-auto max-w-3xl p-6">{children}</div>;
 }
