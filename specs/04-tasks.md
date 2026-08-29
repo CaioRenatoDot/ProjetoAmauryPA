@@ -56,11 +56,11 @@ de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` loc
 
 ## Fase 1 — Núcleo do motor (Dia 1 tarde – Dia 2)
 
-- [ ] **T-010** ⛔ `engine/types.ts`: `AllocationInput`, `EngineParams` (contrato completo de
+- [x] **T-010** ⛔ `engine/types.ts`: `AllocationInput`, `EngineParams` (contrato completo de
   §6, com `now`, `clock`, `strategy`, `K`, `maxIterations`), `AllocationResult`,
   `Explanation`, `UnallocatedTeam`, enums de `reasonCode`, `infeasibilityState`,
   `decidingFactor` e `constraintKind`. **Slot `(sala, turno)` é o tipo central.**
-- [ ] **T-011** ⛔ Schemas Zod correspondentes em `engine/schema.ts` (validação de saída —
+- [x] **T-011** ⛔ Schemas Zod correspondentes em `engine/schema.ts` (validação de saída —
   AC-03) e validação dos pesos (soma = 1 ± 1e-6 — D-15).
 - [ ] **T-012** ⛔ `engine/random.ts`: PRNG mulberry32 semeado + `shuffle` determinístico.
   Teste unitário: mesma seed ⇒ mesma sequência.
@@ -75,6 +75,12 @@ de pronto do CLAUDE.md não se aplicam a tarefas de andaime. `npm run build` loc
 - [ ] **T-015** ⛔ `engine/greedy.ts`: pré-processamento estático, ordenação determinística,
   uma construção gulosa sobre slots, **registro das candidatas pontuadas** e cálculo de
   `decidingFactor`. Suporte a `pinnedAllocations`.
+  - [ ] **Primeiro número a pedir:** a taxa de alocação sobre o seed. São 2.616 assentos
+    para 2.634 pessoas — com o modelo de slot há folga (5.232 assentos-turno), mas em
+    turno único a demanda supera a oferta. Isso é bom para demonstrar que otimizar
+    importa, e arriscado se a taxa sair baixa: um dashboard com 60% de equipes alocadas
+    passa a impressão errada na apresentação, mesmo estando correto. Se sair baixa,
+    o ajuste é no seed, nunca na métrica.
 - [ ] **T-016** ⛔ `engine/diagnose.ts`: `infeasibilityState`, `reasonCode`, causa e
   encaminhamento computado (RF-12, RF-13), com coerência estado × código.
 - [ ] **T-017** ⛔ `engine/portfolio.ts`: `K` construções (first-fit, padrão, perturbadas),
@@ -98,8 +104,8 @@ novos de slot exclusivo; `allocate()` roda sobre o seed e produz resultado váli
 - [ ] **T-020** ⛔ `arbitraryScenario()` — gerador fast-check de cenários realistas, e o
   **corpus fixo de 30 cenários** (seed e `numRuns` fixos) usado pelos metamórficos (D-04).
 - [ ] **T-021** ⛔ `invariants.test.ts` — INV-01 a INV-11 sobre 200 cenários.
-  - [ ] Remover `--passWithNoTests` do script `test:unit`. Enquanto a flag existir, um glob
-    quebrado passa verde.
+  - [x] Remover `--passWithNoTests` do script `test:unit` — feito em T-010/T-011, quando
+    `tests/engine/schema.test.ts` passou a existir.
 - [ ] **T-022** ⛔ `metamorphic.test.ts` — MR-01 a MR-07 sobre o corpus fixo, com as
   assertivas estatísticas (limiar 90%, ε versionado) e impressão da taxa de conformidade.
 - [ ] **T-023** ⛔ `baseline-comparison.test.ts` — 50 cenários, AC-05, delta médio de `J`,
