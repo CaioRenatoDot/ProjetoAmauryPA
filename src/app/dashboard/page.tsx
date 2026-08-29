@@ -1,9 +1,22 @@
 "use client";
 
+import {
+  Armchair,
+  Building2,
+  DoorOpen,
+  Gauge,
+  LayoutDashboard,
+  LayoutGrid,
+  ShieldAlert,
+  UserX,
+  Users,
+} from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { useAnimacaoPermitida } from "@/components/animacao";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Indicador, TituloPagina, Vazio } from "@/components/layout-comum";
-import type { AllocationResult } from "@/engine/types";
+import type { Allocation, AllocationResult } from "@/engine/types";
 import { api } from "@/lib/perfil";
 import { cn } from "@/lib/utils";
 
@@ -32,11 +45,16 @@ function pct(v: number): string {
 
 // Faixas com as cores semânticas do tema: "cheio" usa o token de atenção, não
 // um amber solto — assim a escala continua legível no modo escuro.
-const CHEIO = { limite: 1.01, rotulo: "cheio", classe: "bg-warning/70" } as const;
+const CHEIO = {
+  limite: 1.01,
+  rotulo: "cheio",
+  classe: "bg-warning/70",
+  texto: "text-warning-foreground",
+} as const;
 const FAIXAS = [
-  { limite: 0, rotulo: "vazio", classe: "bg-muted" },
-  { limite: 0.5, rotulo: "subutilizado", classe: "bg-chart-2/45" },
-  { limite: 0.85, rotulo: "adequado", classe: "bg-success/60" },
+  { limite: 0, rotulo: "vazio", classe: "bg-muted", texto: "text-muted-foreground" },
+  { limite: 0.5, rotulo: "subutilizado", classe: "bg-chart-2/45", texto: "text-foreground" },
+  { limite: 0.85, rotulo: "adequado", classe: "bg-success/60", texto: "text-foreground" },
   CHEIO,
 ] as const;
 
@@ -60,12 +78,18 @@ export default function DashboardPage() {
       .finally(() => setCarregando(false));
   }, []);
 
-  if (carregando) return <Envoltorio><Vazio titulo="Carregando…" texto="Buscando a alocação vigente." /></Envoltorio>;
+  if (carregando)
+    return (
+      <Envoltorio>
+        <Vazio icone={LayoutDashboard} titulo="Carregando…" texto="Buscando a alocação vigente." />
+      </Envoltorio>
+    );
   if (atual?.resultado == null || atual.run === null) {
     // Sem alocação aceita, não há indicadores. Zeros aqui pareceriam resultado.
     return (
       <Envoltorio>
         <Vazio
+          icone={LayoutDashboard}
           titulo="Nenhuma alocação vigente"
           texto="Gere uma proposta em Alocação e aceite-a para que o dashboard tenha o que mostrar. Zeros aqui pareceriam resultado."
         />
@@ -98,6 +122,7 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-6">
       <TituloPagina
+        icone={LayoutDashboard}
         titulo="Dashboard"
         descricao={
           <>
@@ -111,40 +136,69 @@ export default function DashboardPage() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Indicador
           rotulo="Ocupação do prédio"
-          valor={pct(r.metrics.buildingOccupancy)}
+          icone={Building2}
+          numero={r.metrics.buildingOccupancy}
+          formatar={pct}
           nota="pessoas-slot ÷ capacidade × 2 turnos"
+          ordem={0}
         />
         <Indicador
           rotulo="Aproveitamento dos espaços em uso"
-          valor={pct(r.metrics.O)}
+          icone={Gauge}
+          numero={r.metrics.O}
+          formatar={pct}
           nota="só os slots ocupados"
+          ordem={1}
         />
         <Indicador
           rotulo="Assentos ociosos"
-          valor={String(r.metrics.idleSeats)}
+          icone={Armchair}
+          numero={r.metrics.idleSeats}
+          formatar={(n) => String(Math.round(n))}
           nota="dentro dos slots ocupados"
+          ordem={2}
         />
-        <Indicador rotulo="Pontuação (J)" valor={r.score.toFixed(2)} nota="0 a 100" destaque />
+        <Indicador
+          rotulo="Pontuação (J)"
+          icone={Gauge}
+          numero={r.score}
+          formatar={(n) => n.toFixed(2)}
+          nota="0 a 100"
+          destaque
+          ordem={3}
+        />
         <Indicador
           rotulo="Pessoas alocadas"
-          valor={`${pessoasAlocadas}`}
+          icone={Users}
+          numero={pessoasAlocadas}
+          formatar={(n) => String(Math.round(n))}
           nota={`de ${pessoasAlocadas + pessoasFora} que disputam espaço`}
+          ordem={4}
         />
         <Indicador
           rotulo="Equipes sem sala"
-          valor={`${r.unallocated.length}/${total}`}
+          icone={UserX}
+          numero={r.unallocated.length}
+          formatar={(n) => `${Math.round(n)}/${total}`}
           nota={`${pessoasFora} pessoas`}
+          tom={r.unallocated.length > 0 ? "atencao" : "positivo"}
+          ordem={5}
         />
         <Indicador
           rotulo="Slots ocupados"
-          valor={`${slotsOcupados}/${slotsTotais}`}
+          icone={LayoutGrid}
+          numero={slotsOcupados}
+          formatar={(n) => `${Math.round(n)}/${slotsTotais}`}
           nota={`${slotsTotais - slotsOcupados} livres`}
+          ordem={6}
         />
         <Indicador
           rotulo="Restrições violadas"
+          icone={ShieldAlert}
           valor={`${r.metrics.hardViolations} rígidas · ${r.metrics.softViolations} flexíveis`}
           nota="rígidas devem ser sempre 0"
           tom={r.metrics.hardViolations > 0 ? "risco" : "neutro"}
+          ordem={7}
         />
       </div>
 
@@ -153,21 +207,17 @@ export default function DashboardPage() {
           <CardTitle className="text-base">Ocupação por andar</CardTitle>
         </CardHeader>
         <CardContent className="space-y-1.5">
-          {andares.map(([andar, e]) => {
+          {andares.map(([andar, e], i) => {
             const taxa = e.total === 0 ? 0 : e.ocupados / e.total;
             return (
-              <div key={andar} className="flex items-center gap-3 text-sm">
-                <span className="text-muted-foreground w-16 shrink-0">Andar {andar}</span>
-                <div className="bg-muted h-4 flex-1 overflow-hidden rounded">
-                  <div
-                    className={cn("h-full", faixaDe(taxa).classe)}
-                    style={{ width: `${taxa * 100}%` }}
-                  />
-                </div>
-                <span className="w-24 shrink-0 text-right tabular-nums">
-                  {e.ocupados}/{e.total} slots
-                </span>
-              </div>
+              <BarraAndar
+                key={andar}
+                andar={andar}
+                taxa={taxa}
+                ocupados={e.ocupados}
+                total={e.total}
+                ordem={i}
+              />
             );
           })}
         </CardContent>
@@ -175,13 +225,25 @@ export default function DashboardPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Mapa dos andares</CardTitle>
-          <div className="text-muted-foreground flex flex-wrap gap-3 text-xs">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <DoorOpen className="size-4" aria-hidden />
+            Mapa dos andares
+          </CardTitle>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             {FAIXAS.map((f) => (
-              <span key={f.rotulo} className="flex items-center gap-1">
-                <span className={cn("inline-block size-3 rounded-sm", f.classe)} /> {f.rotulo}
+              <span
+                key={f.rotulo}
+                className="text-muted-foreground flex items-center gap-1.5 text-xs"
+              >
+                <span
+                  className={cn("border-border/60 inline-block size-3 rounded border", f.classe)}
+                />
+                {f.rotulo}
               </span>
             ))}
+            <span className="text-muted-foreground/70 ml-auto text-xs">
+              a escala é a ocupação da sala: pessoas ÷ capacidade
+            </span>
           </div>
         </CardHeader>
         <CardContent className="space-y-2">
@@ -194,26 +256,9 @@ export default function DashboardPage() {
                 {disponiveis
                   .filter((s) => s.floor === andar)
                   .sort((a, b) => a.code.localeCompare(b.code))
-                  .map((s) => {
-                    const a = alocacaoPorSala.get(s.id);
-                    const taxa = a === undefined ? 0 : a.occupancy;
-                    return (
-                      <span
-                        key={s.id}
-                        title={
-                          a === undefined
-                            ? `Sala ${s.code} · capacidade ${s.capacity} · livre`
-                            : `Sala ${s.code} · capacidade ${s.capacity} · ${a.teamName} (${a.teamSize}p, ${Math.round(taxa * 100)}%)`
-                        }
-                        className={cn(
-                          "flex size-9 items-center justify-center rounded-sm border font-mono text-[10px]",
-                          faixaDe(taxa).classe,
-                        )}
-                      >
-                        {s.code}
-                      </span>
-                    );
-                  })}
+                  .map((s) => (
+                    <CelulaSala key={s.id} sala={s} alocacao={alocacaoPorSala.get(s.id)} />
+                  ))}
               </div>
             </div>
           ))}
@@ -221,6 +266,93 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function BarraAndar({
+  andar,
+  taxa,
+  ocupados,
+  total,
+  ordem,
+}: {
+  andar: number;
+  taxa: number;
+  ocupados: number;
+  total: number;
+  ordem: number;
+}) {
+  const animar = useAnimacaoPermitida();
+  return (
+    <div className="flex items-center gap-3 text-sm">
+      <span className="text-muted-foreground w-16 shrink-0">Andar {andar}</span>
+      <div className="bg-muted h-4 flex-1 overflow-hidden rounded">
+        <motion.div
+          className={cn("h-full", faixaDe(taxa).classe)}
+          // A barra cresce na entrada: a proporção é lida antes do número.
+          initial={animar ? { width: 0 } : false}
+          animate={{ width: `${taxa * 100}%` }}
+          transition={{ duration: 0.5, delay: ordem * 0.04, ease: [0.22, 1, 0.36, 1] }}
+        />
+      </div>
+      <span className="w-24 shrink-0 text-right tabular-nums">
+        {ocupados}/{total} slots
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Célula do mapa. O balão substitui o `title` nativo, que só aparece depois de
+ * um segundo de espera e não cabia as quatro informações que interessam:
+ * quem ocupa, quantas pessoas, de que capacidade e a que taxa.
+ */
+function CelulaSala({ sala, alocacao }: { sala: Sala; alocacao: Allocation | undefined }) {
+  const taxa = alocacao === undefined ? 0 : alocacao.occupancy;
+  const faixa = faixaDe(taxa);
+  const descricao =
+    alocacao === undefined
+      ? `Sala ${sala.code}, capacidade ${sala.capacity}, livre`
+      : `Sala ${sala.code}, capacidade ${sala.capacity}, ${alocacao.teamName}, ${alocacao.teamSize} pessoas, ${Math.round(taxa * 100)}%`;
+
+  return (
+    <span className="group/sala relative">
+      <span
+        aria-label={descricao}
+        className={cn(
+          "border-border/50 flex size-9 cursor-default items-center justify-center rounded border font-mono text-[10px] transition-transform group-hover/sala:scale-110",
+          faixa.classe,
+          faixa.texto,
+        )}
+      >
+        {sala.code}
+      </span>
+      <span
+        role="tooltip"
+        className="bg-popover text-popover-foreground pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 hidden w-52 -translate-x-1/2 rounded-lg border p-2 text-left text-xs shadow-md group-hover/sala:block"
+      >
+        <span className="block font-mono font-semibold">Sala {sala.code}</span>
+        <span className="text-muted-foreground block">
+          andar {sala.floor} · capacidade {sala.capacity}
+        </span>
+        {alocacao === undefined ? (
+          <span className="text-muted-foreground mt-1 block italic">nenhuma equipe alocada</span>
+        ) : (
+          <>
+            <span className="mt-1 block font-medium">{alocacao.teamName}</span>
+            <span className="text-muted-foreground block">
+              {alocacao.teamSize} pessoas · turno {alocacao.shift}
+            </span>
+            <span className="mt-1 flex items-baseline justify-between gap-2">
+              <span className="text-muted-foreground">ocupação</span>
+              <span className="numero-indicador">{Math.round(taxa * 100)}%</span>
+            </span>
+            <span className={cn("mt-1 block h-1 rounded-full", faixa.classe)} />
+            <span className="text-muted-foreground block">{faixa.rotulo}</span>
+          </>
+        )}
+      </span>
+    </span>
   );
 }
 
