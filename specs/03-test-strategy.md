@@ -202,6 +202,11 @@ assertando `p95 < 3000 ms` (AC-06). Roda no CI com `--pool=threads --poolOptions
 para reduzir variância. Se falhar por ruído do runner, o critério é o p95 e não o máximo —
 justamente por isso.
 
+> **Nota de compatibilidade.** O Vitest 4 substituiu `poolOptions.threads.singleThread` por
+> `maxWorkers: 1` + `fileParallelism: false`, que é o que `vitest.config.ts` usa no projeto
+> `perf`. A intenção — execução em thread única para reduzir variância — é a mesma. Ajuste de
+> API de ferramenta, não mudança de decisão; não requer emenda formal.
+
 O benchmark roda com `K = 5` (o padrão de produção) e **relógio constante**, para medir o
 algoritmo e não o orçamento de tempo. Com a busca local removida (D-03), o custo passa a ser
 `K × (equipes × slots)` avaliações — determinístico e bem abaixo do teto, o que dá folga real

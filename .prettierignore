@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+build
+coverage
+package-lock.json
+next-env.d.ts
+
+# Documentos congelados: o Prettier reflui tabelas e quebras de linha, o que
+# geraria ruído em arquivos que só mudam por emenda formal.
+specs
+CLAUDE.md

@@ -13,8 +13,8 @@ export default function Home() {
         </p>
       </div>
       <p className="text-sm text-muted-foreground">
-        Andaime criado em T-001. O motor de alocação, a API e as telas ainda não existem —
-        veja o backlog em <code className="font-mono">specs/04-tasks.md</code>.
+        Andaime criado em T-001. O motor de alocação, a API e as telas ainda não existem — veja o
+        backlog em <code className="font-mono">specs/04-tasks.md</code>.
       </p>
       <div>
         <Button disabled>Gerar Alocação Otimizada</Button>
