@@ -149,29 +149,29 @@ export function DialogoSobrescrita({
             <div
               className={
                 revalidacao.violaRestricaoRigida
-                  ? "rounded-md border-2 border-red-600/70 bg-red-500/10 p-3"
-                  : "rounded-md border border-emerald-600/40 bg-emerald-500/10 p-3"
+                  ? "border-danger/60 bg-danger-surface rounded-lg border-2 p-3"
+                  : "border-success/40 bg-success-surface rounded-lg border p-3"
               }
             >
               {revalidacao.violaRestricaoRigida ? (
                 <>
-                  <p className="font-semibold tracking-wide text-red-700 uppercase dark:text-red-300">
+                  <p className="font-semibold tracking-wide text-danger-foreground uppercase">
                     Atenção: viola restrição rígida
                   </p>
-                  <ul className="mt-1 space-y-0.5 text-red-800 dark:text-red-200">
+                  <ul className="text-danger-foreground mt-1 space-y-0.5">
                     {revalidacao.hardViolations.map((v, i) => (
                       <li key={`${v.constraint}-${i}`}>
                         <span className="font-medium">{v.constraint}</span> — {v.detail}
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-2 text-xs text-red-800 dark:text-red-200">
+                  <p className="text-danger-foreground/85 mt-2 text-xs">
                     A sobrescrita será registrada e marcada na auditoria. O sistema não bloqueia sua
                     decisão.
                   </p>
                 </>
               ) : (
-                <p className="text-emerald-800 dark:text-emerald-200">
+                <p className="text-success-foreground">
                   Nenhuma restrição rígida violada nesta sala.
                 </p>
               )}

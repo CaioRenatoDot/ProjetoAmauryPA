@@ -12,6 +12,9 @@ import type { Allocation, ConstraintCheck } from "@/engine/types";
 // o esforço se perde no último metro e o usuário lê conformidade onde houve
 // escolha.
 
+// As cores vêm dos TOKENS semânticos do tema, não de classes soltas: é o que
+// mantém a distinção PASS/NOT_MET legível também no modo escuro, onde amber
+// sobre fundo claro viraria texto ilegível.
 const ESTILO_CHECK: Record<
   ConstraintCheck["status"],
   { rotulo: string; classe: string; simbolo: string }
@@ -19,17 +22,17 @@ const ESTILO_CHECK: Record<
   PASS: {
     rotulo: "atendida",
     simbolo: "✓",
-    classe: "border-emerald-600/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    classe: "border-success/30 bg-success-surface text-success-foreground",
   },
   NOT_MET: {
-    rotulo: "NÃO ATENDIDA",
+    rotulo: "não atendida",
     simbolo: "!",
-    classe: "border-amber-600/50 bg-amber-500/15 text-amber-800 dark:text-amber-200",
+    classe: "border-warning/45 bg-warning-surface text-warning-foreground",
   },
   NOT_APPLICABLE: {
     rotulo: "não aplicável",
     simbolo: "–",
-    classe: "border-muted bg-muted/40 text-muted-foreground",
+    classe: "border-border bg-muted/50 text-muted-foreground",
   },
 };
 
@@ -55,8 +58,9 @@ export function PainelExplicabilidade({ alocacao }: { alocacao: Allocation }) {
   return (
     <div className="space-y-4 text-sm">
       <div>
-        <h3 className="text-base font-semibold">
-          {alocacao.teamName} → sala {alocacao.roomCode}
+        <h3 className="text-base font-semibold text-balance">
+          {alocacao.teamName} <span className="text-muted-foreground font-normal">→</span> sala{" "}
+          {alocacao.roomCode}
         </h3>
         <p className="text-muted-foreground">
           {alocacao.teamSize} pessoas · capacidade {alocacao.capacity} · andar {alocacao.floor} ·
@@ -64,8 +68,8 @@ export function PainelExplicabilidade({ alocacao }: { alocacao: Allocation }) {
         </p>
       </div>
 
-      <div className="bg-muted/40 rounded-md border p-3">
-        <p className="leading-relaxed">{e.summary}</p>
+      <div className="bg-muted/50 rounded-lg border p-3">
+        <p className="leading-relaxed text-pretty">{e.summary}</p>
         <p className="text-muted-foreground mt-2 text-xs">
           Fator decisivo: <span className="font-medium">{FATOR_LEGIVEL[e.decidingFactor]}</span> ·{" "}
           {e.alternativesEvaluated} candidata(s) avaliada(s)
@@ -75,11 +79,12 @@ export function PainelExplicabilidade({ alocacao }: { alocacao: Allocation }) {
       {/* O aviso vem ANTES da lista: quem olha rápido precisa ver o que foi
           sacrificado sem ter de ler linha a linha. */}
       {sacrificadas.length > 0 && (
-        <div className="rounded-md border border-amber-600/50 bg-amber-500/10 p-3">
-          <p className="text-xs font-semibold tracking-wide text-amber-800 uppercase dark:text-amber-200">
-            Esta alocação sacrificou {sacrificadas.length} restrição(ões) flexível(eis)
+        <div className="border-warning/45 bg-warning-surface text-warning-foreground rounded-md border p-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
+            <span aria-hidden>!</span>
+            Sacrificou {sacrificadas.length} restrição(ões) flexível(eis)
           </p>
-          <ul className="mt-1 space-y-0.5 text-amber-900 dark:text-amber-100">
+          <ul className="mt-1 space-y-0.5 text-sm">
             {sacrificadas.map((c, i) => (
               <li key={`${c.constraint}-${i}`}>
                 <span className="font-medium">{c.constraint}</span> — {c.detail}
@@ -90,7 +95,9 @@ export function PainelExplicabilidade({ alocacao }: { alocacao: Allocation }) {
       )}
 
       <div>
-        <h4 className="mb-2 font-medium">Verificação das restrições</h4>
+        <h4 className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+          Verificação das restrições
+        </h4>
         <ul className="space-y-1">
           {e.checks.map((c, i) => {
             const estilo = ESTILO_CHECK[c.status];
@@ -116,7 +123,7 @@ export function PainelExplicabilidade({ alocacao }: { alocacao: Allocation }) {
       <Separator />
 
       <div>
-        <h4 className="mb-2 font-medium">
+        <h4 className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
           Alternativas rejeitadas
           {e.topAlternatives.length === 0 && (
             <span className="text-muted-foreground ml-2 text-xs font-normal">
