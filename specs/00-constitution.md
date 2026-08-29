@@ -2,7 +2,7 @@
 
 **Sistema Inteligente de Gestão e Otimização de Espaços Corporativos**
 
-Versão: 1.0 · Status: ativa
+Versão: 1.1 · Status: ativa
 
 Este documento tem precedência sobre qualquer outra especificação, plano ou tarefa. Se
 uma implementação conflitar com um artigo abaixo, a implementação está errada — não o
@@ -29,6 +29,16 @@ Mesma entrada + mesmos parâmetros + mesma seed ⇒ **saída byte a byte idênti
 - Proibido `Math.random()` dentro do motor. Use o PRNG semeado de `src/engine/random.ts`.
 - Proibido `Date.now()` dentro do motor. O timestamp entra por `params.now`.
 - Toda ordenação precisa de desempate estável e explícito (último critério: `id` ascendente).
+- **Nenhum critério de parada baseado em relógio pode influenciar a saída.** `maxIterations`
+  é o único limite com efeito sobre o resultado. `timeBudgetMs` é válvula de segurança: se
+  disparar, o motor devolve a melhor construção **completa** obtida até ali e marca
+  `budgetExceeded: true`. O relógio entra por `params.clock`, injetado; o padrão é um
+  relógio constante que nunca dispara, e é o usado em todos os testes.
+- A **duração de execução é medida fora do motor**, na rota de API, e persistida na
+  auditoria. O motor não se cronometra.
+
+Um resultado com `budgetExceeded: true` é explicitamente **não reprodutível**, e o flag
+existe para tornar essa exceção visível na auditoria. Fora dela, o determinismo é total.
 
 Sem determinismo não existe teste metamórfico, não existe reprodução de auditoria e não
 existe comparação entre versões. Este artigo não é negociável.
@@ -58,8 +68,16 @@ fabricado.
 
 Toda entrada em `allocations[]` carrega um objeto `explanation` preenchido, contendo no
 mínimo: ocupação prevista, verificação de cada restrição aplicável, número de alternativas
-avaliadas e as 3 melhores alternativas rejeitadas com seus scores. Alocação sem
+avaliadas e até as 3 melhores alternativas rejeitadas com seus scores. Alocação sem
 justificativa é dado inválido e deve falhar na validação de schema.
+
+`alternativesEvaluated` conta **todas as candidatas pontuadas, inclusive a escolhida** — é
+sempre ≥ 1. `topAlternatives` tem de 0 a 3 itens: quando só havia uma candidata viável, o
+array é vazio e isso é uma justificativa legítima, não uma lacuna.
+
+Corolário operacional: nenhuma etapa do motor pode mover uma alocação depois de a
+explicação ter sido produzida. Se uma fase futura reposicionar equipes, ela é responsável
+por recomputar as explicações afetadas.
 
 ## Artigo VI — A decisão final é humana
 
@@ -74,7 +92,15 @@ true` — o sistema avisa, não bloqueia o humano.
 Nenhuma recomendação chega ao usuário sem gerar um `OptimizationRun` persistido contendo:
 usuário, timestamp, versão do motor, hash do snapshot de entrada, parâmetros (pesos,
 seed, orçamento de tempo), métricas de saída e duração. Registros de execução são
-imutáveis — sem `UPDATE`, sem `DELETE`.
+imutáveis — sem `UPDATE`, sem `DELETE`. **Sem exceção.**
+
+Consequência: aceite e rejeição (RF-14) não são campos do run. São novos registros em
+`RunDecision`, também append-only. A primeira decisão de um run vale; a segunda é
+rejeitada com 409. O mesmo vale para sobrescritas, que vivem em `Override`.
+
+A tabela `CurrentAllocation` — ponteiro para o run vigente — é a única mutável do domínio
+de execução, e não fere este artigo: ela não guarda histórico, e a sequência completa de
+qual run esteve vigente e quando é reconstruível a partir de `RunDecision`.
 
 ## Artigo VIII — Critérios de aceitação são executáveis
 
@@ -84,10 +110,17 @@ de rastreabilidade em `03-test-strategy.md` deve estar completa antes da demonst
 
 ## Artigo IX — Sem oráculo exato, testamos relações
 
-Não sabemos qual é a alocação ótima para 87 equipes e 108 salas. Portanto a suíte
-principal do motor é composta por invariantes e testes metamórficos sobre cenários
-gerados, não por saídas esperadas fixas. Testes com saída fixa são permitidos apenas em
-cenários pequenos (≤ 5 equipes) onde a solução ótima é verificável à mão.
+Na escala real do problema não sabemos qual é a alocação ótima, e nenhuma referência
+externa nos diz. Portanto a suíte principal do motor é composta por invariantes e testes
+metamórficos sobre cenários gerados, não por saídas esperadas fixas. Testes com saída fixa
+são permitidos apenas em cenários pequenos (≤ 5 equipes) onde a solução ótima é
+verificável à mão.
+
+O motor é uma heurística: não garantimos otimalidade nem monotonicidade estrita. Relações
+metamórficas que dependem de monotonicidade são assertivas **estatísticas** sobre um corpus
+fixo, com limiar e tolerância versionados — e a taxa de conformidade é publicada como
+indicador de qualidade. Medir o afastamento é obrigatório; fingir que ele não existe é
+proibido.
 
 ## Artigo X — O pipeline é o portão
 
@@ -113,6 +146,13 @@ justificar por que confiar na recomendação — não a quantidade de telas.
 
 ## Registro de emendas
 
+Decisões registradas em `05-decisoes-arquiteturais.md`, com problema, alternativa
+descartada e motivo. Este registro guarda apenas o que tocou a constituição.
+
 | Data | Artigo | Mudança | Motivo |
 |------|--------|---------|--------|
-| —    | —      | versão inicial | — |
+| — | — | versão inicial (1.0) | — |
+| 2026-08-28 | II | `maxIterations` é o único critério de parada com efeito sobre a saída; `timeBudgetMs` vira válvula de segurança com flag `budgetExceeded`; relógio injetado por `params.clock`; duração medida fora do motor | A parada por relógio do plano §5 tornava a saída dependente de máquina e carga, destruindo AC-07 e MR-07 (D-02) |
+| 2026-08-28 | V | `alternativesEvaluated` conta todas as candidatas pontuadas, inclusive a escolhida; `topAlternatives` aceita de 0 a 3 itens; nenhuma fase pode mover alocação após produzir explicação | INV-05 era insatisfazível quando havia uma única candidata viável, e a busca local invalidava silenciosamente as explicações (D-16, D-03) |
+| 2026-08-28 | VII | Imutabilidade sem exceção; `decision`/`decidedAt` saem do run e viram tabela `RunDecision` append-only; `CurrentAllocation` declarada como ponteiro, não histórico | O plano §3 abria exceção de `UPDATE` que contradizia o teste "nenhum `UPDATE` é aceito" (D-09, D-13) |
+| 2026-08-28 | IX | Removidas as dimensões específicas ("87 equipes e 108 salas"); acrescentada a regra de que relações monotônicas são assertivas estatísticas com limiar e tolerância versionados | As dimensões divergiam entre quatro documentos, e MR-01/04/05 exigiam do guloso uma monotonicidade que ele não tem (D-19, D-04) |

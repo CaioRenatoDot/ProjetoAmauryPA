@@ -1,13 +1,14 @@
 # Estratégia de Testes e Qualidade — SIGEC
 
-Versão: 1.0 · Contexto: ISTQB CT-AI · Governado por `00-constitution.md` (Artigos VIII–X)
+Versão: 1.1 · Contexto: ISTQB CT-AI · Governado por `00-constitution.md` (Artigos VIII–X) ·
+Decisões em `05-decisoes-arquiteturais.md`
 
 ---
 
 ## 1. O problema do oráculo
 
-Para 85 equipes, 110 salas e 12 restrições, o espaço de soluções é grande demais para que
-conheçamos a alocação ótima. Não existe saída esperada a ser comparada. A consequência
+Para 85 equipes, 110 salas (210 slots) e 12 restrições, o espaço de soluções é grande demais
+para que conheçamos a alocação ótima. Não existe saída esperada a ser comparada. A consequência
 metodológica é direta: **não podemos testar o motor comparando com a resposta certa,
 porque não a temos**.
 
@@ -40,34 +41,69 @@ restrições aleatórias dentro de faixas realistas.
 
 | ID | Invariante | Critério |
 |---|---|---|
-| INV-01 | Para toda sala e todo turno: Σ pessoas alocadas ≤ capacidade | AC-01 |
+| INV-01 | Para todo slot ocupado: `team.size ≤ room.capacity` | AC-01 |
 | INV-02 | `result.hardViolations` é sempre vazio | AC-02 |
 | INV-03 | Toda equipe aparece exatamente uma vez, em `allocations` **ou** em `unallocated` — nunca nas duas, nunca em nenhuma | AC-04 |
 | INV-04 | Nenhuma sala indisponível ou reservada a outro setor aparece em `allocations` | RN-05, RN-06 |
-| INV-05 | Toda alocação valida contra o schema Zod de `Explanation`, com `alternativesEvaluated ≥ 1` | AC-03 |
-| INV-06 | Todo item de `unallocated` tem `reasonCode` de enum válido e `suggestion` não vazia | AC-04 |
-| INV-07 | Turnos conflitantes (`FULL_DAY` × qualquer) nunca coexistem na mesma sala | RN-02 |
-| INV-08 | `0 ≤ score ≤ 100` e cada métrica componente ∈ [0, 1] | RF-08 |
+| INV-05 | Toda alocação valida contra o schema Zod de `Explanation`, com `alternativesEvaluated ≥ 1` e `topAlternatives` entre 0 e 3 itens | AC-03 |
+| INV-06 | Todo item de `unallocated` tem `state` e `reasonCode` de enums válidos, **coerentes entre si**, e `suggestion` não vazia | AC-04 |
+| INV-07 | Todo slot `(sala, turno)` tem no máximo uma equipe; uma equipe `FULL_DAY` ocupa os dois slots da sala e nenhuma outra equipe os divide | RN-02, RN-03 |
+| INV-08 | `0 ≤ score ≤ 100` e cada métrica componente ∈ [0, 1] — inclusive `O`, garantido pelo denominador por slot | RF-08 |
+| INV-09 | Toda alocação pinada aparece em `allocations` com exatamente a sala pinada | AC-10 |
+| INV-10 | Toda alocação tem `summary` não vazio, `decidingFactor` de enum válido, e o fator citado é o de maior diferença absoluta entre a escolhida e a segunda colocada | AC-11 |
+
+INV-01 deixa de ser violável pela construção do motor, já que um slot recebe uma única equipe
+(D-01). Ela permanece na suíte porque a **sobrescrita manual** (RF-15) é capaz de produzir uma
+alocação acima da capacidade, e porque uma futura mudança no modelo de slot precisa quebrar um
+teste, não passar despercebida.
 
 ## 4. Nível 2 — Relações metamórficas
 
 Arquivo `tests/engine/metamorphic.test.ts`. Cada relação executa o motor sobre um cenário
 base `S`, aplica uma transformação `T`, executa de novo com **a mesma seed** e compara.
 
+### Corpus fixo e assertivas estatísticas
+
+MR-01, MR-04, MR-05 e a segunda cláusula de MR-06 dependem de **monotonicidade**, propriedade
+que uma heurística gulosa não tem: acrescentar uma sala muda a trajetória da construção e pode
+reduzir a contagem final. Escritas como desigualdades estritas, elas falhariam por construção
+— e o Artigo X proíbe afrouxar a asserção depois do fato. Por isso são assertivas
+**estatísticas** sobre um corpus fixo (D-04):
+
+- **corpus fixo de 30 cenários** — `fast-check` com seed fixa e `numRuns` fixo, de modo que o
+  conjunto de cenários seja **idêntico a cada execução**; sem isso a taxa de conformidade
+  oscilaria entre builds e não serviria de indicador;
+- a relação vale em **≥ 90%** dos cenários;
+- nas falhas, o desvio nunca excede **ε = 1 equipe** (MR-01, MR-04, MR-05, MR-06) ou
+  **ε = 1,0 ponto de `J`**;
+- a **taxa de conformidade é impressa no log do CI** como indicador de qualidade e registrada
+  no README.
+
+Aumentar ε ou baixar o limiar de 90% exige justificativa no PR — é sinal de degradação do
+motor, não de teste chato.
+
+MR-03 e MR-07 **permanecem estritas**: são propriedades do motor, não da heurística, e falha
+nelas é bug.
+
 ### MR-01 — Adição de recurso não reduz alocação
 `T`: adicionar uma sala nova, sem alterar nada mais.
-**Esperado:** `teamsAllocated(T(S)) ≥ teamsAllocated(S)`.
-*Racional:* aumentar a oferta não pode diminuir a demanda atendida.
+**Esperado (estatístico):** `teamsAllocated(T(S)) ≥ teamsAllocated(S)` em ≥ 90% do corpus;
+desvio ≤ 1 equipe nos demais.
+*Racional:* aumentar a oferta não deveria diminuir a demanda atendida. Quando diminui, é
+porque a sala nova desviou a trajetória gulosa — efeito real e mensurável da heurística.
 *Corresponde ao Teste 2 do enunciado.*
 
 ### MR-02 — Relaxamento de restrição não piora a solução
 `T`: desativar uma restrição `SOFT` ou `HARD` ativa.
-**Esperado:** `J(T(S)) ≥ J(S) − ε`, com **ε = 1,0 ponto** de score.
-*Racional:* remover restrição só amplia o espaço de soluções. A tolerância existe porque o
-algoritmo é heurístico — a busca local pode, ocasionalmente, seguir uma trajetória pior no
-espaço ampliado. **Isso é uma limitação documentada, não um bug tolerado:** o valor de ε é
-fixo, versionado, e qualquer regressão acima dele reprova o build. Se ε precisar aumentar,
-isso é sinal de degradação do motor e exige investigação registrada.
+**Esperado (estatístico):** `teamsAllocated(T(S)) ≥ teamsAllocated(S)` e `O(T(S)) ≥ O(S)`,
+com o limiar e a tolerância do corpus fixo.
+*Racional:* remover restrição só amplia o espaço de soluções.
+**A comparação de `J` foi removida desta relação** (D-05): desativar uma restrição SOFT muda o
+denominador de `S` — e, no caso de `TEAM_PROXIMITY`, o de `P` —, de modo que `J(T(S))` e
+`J(S)` são valores de **funções objetivo diferentes**. Com 3 SOFT ativas e 2 atendidas,
+remover uma atendida derruba `J` em 1,67 ponto por definição, sem nenhum comportamento
+heurístico envolvido. `teamsAllocated` e `O` são grandezas físicas — equipes e assentos — e
+não mudam de definição quando uma restrição sai do conjunto.
 *Corresponde ao Teste 3 do enunciado.*
 
 ### MR-03 — Invariância a rótulos e permutação
@@ -76,39 +112,59 @@ de entrada, preservando ids e atributos numéricos.
 **Esperado:** `J(T(S)) === J(S)` exatamente, e o multiconjunto de pares
 `(tamanho da equipe, capacidade da sala)` é idêntico.
 *Racional:* nomes não são informação de decisão. Falha aqui revela dependência acidental de
-ordem de entrada — um dos bugs mais comuns em heurísticas gulosas.
+ordem de entrada — um dos bugs mais comuns em heurísticas gulosas. **Relação estrita:** o
+desempate por `id` ascendente (Artigo II) torna o motor imune a permutação, e falha aqui é
+bug, não característica da heurística.
 *Corresponde ao Teste 4 do enunciado.*
 
 ### MR-04 — Escala de capacidade é monotônica
 `T`: multiplicar a capacidade de todas as salas por `k ≥ 1` (arredondando para baixo).
-**Esperado:** `teamsAllocated(T(S)) ≥ teamsAllocated(S)`.
+**Esperado (estatístico):** `teamsAllocated(T(S)) ≥ teamsAllocated(S)`, com o limiar e a
+tolerância do corpus fixo.
 
 ### MR-05 — Remoção de equipe não prejudica as demais
 `T`: remover uma equipe alocada.
-**Esperado:** as equipes restantes que estavam alocadas continuam alocadas, e
-`teamsAllocated(T(S)) ≥ teamsAllocated(S) − 1`.
+**Esperado (estatístico):** as equipes restantes que estavam alocadas continuam alocadas e
+`teamsAllocated(T(S)) ≥ teamsAllocated(S) − 1`, com o limiar e a tolerância do corpus fixo.
+*Nota:* esta é a relação mais exigente da suíte — pede **estabilidade da solução**, que um
+guloso não garante. É também a que melhor mede o quanto a heurística é sensível à trajetória.
 
 ### MR-06 — Equipe impossível é sempre reportada
 `T`: adicionar uma equipe cujo tamanho excede a maior capacidade do prédio.
-**Esperado:** ela aparece em `unallocated` com `reasonCode ===
-"NO_ROOM_WITH_SUFFICIENT_CAPACITY"`, e as métricas das demais equipes não mudam.
+**Esperado (estrito):** ela aparece em `unallocated` com `state ===
+"INFEASIBLE_FROM_START"` e `reasonCode === "NO_ROOM_WITH_SUFFICIENT_CAPACITY"` — em 100% dos
+cenários, porque isso decorre de um filtro estático e não depende da trajetória.
+**Esperado (estatístico):** as métricas das demais equipes não mudam, com o limiar e a
+tolerância do corpus fixo — a equipe nova ocupa uma posição na ordenação e pode deslocar
+decisões seguintes.
 *Corresponde ao cenário da Equipe Delta (§11 do enunciado).*
 
 ### MR-07 — Determinismo sob repetição
 `T`: nenhuma (identidade), 10 execuções.
-**Esperado:** hash SHA-256 do resultado idêntico nas 10.
+**Esperado (estrito):** hash SHA-256 do resultado idêntico nas 10, e `budgetExceeded === false`
+em todas — sob o relógio constante de `TEST_PARAMS` o orçamento nunca dispara.
 *Verifica AC-07 e sustenta todas as demais relações.*
 
-> Toda relação metamórfica roda sobre 30 cenários gerados. Falhas reportam o cenário
-> minimizado por `fast-check`, o que dá um caso reproduzível para depuração.
+> Toda relação metamórfica roda sobre o mesmo corpus fixo de 30 cenários. Falhas reportam o
+> cenário minimizado por `fast-check`, o que dá um caso reproduzível para depuração. Nas
+> relações estatísticas, o relatório inclui a lista dos cenários não conformes e o desvio de
+> cada um — não apenas a taxa agregada.
 
 ## 5. Nível 3 — Comparação com baseline
 
 `tests/engine/baseline-comparison.test.ts`, 50 cenários:
 
-- A ocupação média da solução otimizada é ≥ à do *first-fit* em ≥ 90% dos cenários (AC-05);
-- O número de equipes alocadas nunca é menor que o do *first-fit* (regra rígida, 100%);
-- Registro do delta médio de `J`, impresso no log do CI como indicador de qualidade.
+- **`J(portfólio) ≥ J(first-fit)` em 100% dos cenários (regra rígida, AC-05).** Isto é
+  garantido **por construção**: o first-fit é a construção `k = 0` do portfólio e o motor
+  devolve a de maior `J`. Falha aqui não é degradação de qualidade — é bug na seleção do
+  vencedor, e por isso a regra é rígida.
+- `O` e `teamsAllocated` da otimizada ≥ aos do first-fit em ≥ 90% dos cenários, desvio ≤ 1
+  equipe nos demais. **Não são garantidos por construção**: o portfólio maximiza `J`, e uma
+  solução com `J` maior pode, em princípio, alocar uma equipe a menos e compensar nos demais
+  componentes.
+- Registro do delta médio de `J` e da distribuição de `winningStart` (qual das `K`
+  construções venceu), impressos no log do CI como indicadores de qualidade. Se o first-fit
+  passar a vencer com frequência, o portfólio não está agregando nada e isso precisa aparecer.
 
 Esta é a resposta direta à pergunta 4 da demonstração ("como sabemos que uma nova versão
 não piorou a solução?"): o CI mede a solução otimizada contra uma referência estável a
@@ -123,9 +179,13 @@ verificável:
   40→45;
 - 1 equipe de 30, 3 salas de capacidades 30, 50 e 80: deve escolher a de 30;
 - 1 equipe exigindo `LAB_BENCH`, 2 salas onde só uma tem o recurso;
-- 2 equipes `MORNING` e `AFTERNOON` e 1 sala: ambas na mesma sala (RN-02);
-- 2 equipes `FULL_DAY` e 1 sala: uma alocada, outra em `unallocated` com motivo
-  `ALL_CANDIDATES_OCCUPIED_IN_SHIFT`.
+- 2 equipes `MORNING` e `AFTERNOON` e 1 sala: ambas na mesma sala, em slots distintos (RN-02);
+- 2 equipes `MORNING` e 1 sala com capacidade folgada para as duas somadas: **uma alocada,
+  outra em `unallocated`** — o slot é exclusivo, capacidade sobrando não permite dividir (D-01);
+- 2 equipes `FULL_DAY` e 1 sala: uma alocada, outra em `unallocated` com
+  `state = EXHAUSTED_DURING_CONSTRUCTION` e motivo `ALL_CANDIDATES_OCCUPIED_IN_SHIFT`;
+- 1 equipe exigindo `LAB_BENCH` com **exatamente uma** sala compatível: alocada com
+  `alternativesEvaluated === 1` e `topAlternatives === []` (D-16).
 
 ## 7. Testes de desempenho
 
@@ -134,19 +194,48 @@ assertando `p95 < 3000 ms` (AC-06). Roda no CI com `--pool=threads --poolOptions
 para reduzir variância. Se falhar por ruído do runner, o critério é o p95 e não o máximo —
 justamente por isso.
 
+O benchmark roda com `K = 5` (o padrão de produção) e **relógio constante**, para medir o
+algoritmo e não o orçamento de tempo. Com a busca local removida (D-03), o custo passa a ser
+`K × (equipes × slots)` avaliações — determinístico e bem abaixo do teto, o que dá folga real
+ao limite de 3 s em vez da folga aparente de 1 s que existia quando o refinamento consumia
+2.000 ms por execução.
+
+## 7.1 Perfil de parâmetros de teste
+
+`TEST_PARAMS` (D-17), usado por toda a suíte do motor exceto o benchmark:
+
+| Parâmetro | Valor | Motivo |
+|---|---|---|
+| `K` | 3 | first-fit + ordenação padrão + uma perturbada; preserva o sentido do portfólio a 60% do custo |
+| `seed` | fixa | corpus e execuções reproduzíveis |
+| `clock` | constante | `budgetExceeded` nunca dispara; determinismo total (Artigo II) |
+| `now` | fixo | timestamps estáveis no hash do resultado |
+
+**Meta: `npm run test:unit` abaixo de 90 s.** Se ultrapassar, reduz-se o **corpus** — número
+de cenários —, **nunca as asserções** (Artigo X). A ordem de redução é: 200 → 120 cenários de
+invariantes, depois 50 → 30 de baseline. O corpus metamórfico de 30 é o último a ceder,
+porque encolhê-lo degrada a resolução da taxa de conformidade.
+
 ## 8. Testes de integração
 
 `tests/api/`:
 
-- `POST /api/optimize` cria exatamente um `OptimizationRun` com `engineVersion`, `inputHash`
-  e `params` preenchidos (AC-08);
-- tentativa de `UPDATE`/`DELETE` em `OptimizationRun` falha (AC-08);
-- segunda chamada a `/decision` no mesmo run retorna 409;
+- `POST /api/optimize` cria exatamente um `OptimizationRun` com `engineVersion`, `inputHash`,
+  `params` e os **pesos** preenchidos (AC-08);
+- tentativa de `UPDATE`/`DELETE` em `OptimizationRun`, `Override` ou `RunDecision` falha —
+  **sem exceção**, já que `decision` deixou de ser campo do run (AC-08, D-09);
+- primeira chamada a `/decision` cria um `RunDecision`; a segunda no mesmo run retorna 409;
+- decisão `ACCEPTED` atualiza `CurrentAllocation` para apontar ao run; `REJECTED` não altera;
 - `POST /overrides` grava `fromRoomId`, `toRoomId`, autor e justificativa (AC-09);
 - override que viola restrição rígida grava `overridesHardConstraint: true` e retorna aviso,
   sem bloquear (Artigo VI);
 - override sem justificativa retorna 400;
-- `GET /api/metrics` reflete as execuções criadas.
+- `POST /api/allocations/validate` devolve `checks[]` e `hardViolations[]` **sem persistir
+  nada** — nenhum run, override ou decisão é criado pela chamada (RF-15);
+- `GET /api/comparison` devolve o mesmo conjunto de chaves de métrica para os dois runs, sem
+  campo ausente ou nulo em um lado só (AC-12);
+- `GET /api/metrics` reflete as execuções criadas e **exclui runs com `isBaseline = true`**:
+  criar um baseline não altera a taxa média de alocação exibida (AC-13).
 
 ## 9. Rastreabilidade
 
@@ -156,11 +245,15 @@ justamente por isso.
 | AC-02 | `invariants.test.ts › INV-02 nenhuma violação rígida` |
 | AC-03 | `invariants.test.ts › INV-05 toda alocação tem justificativa` |
 | AC-04 | `invariants.test.ts › INV-03, INV-06` |
-| AC-05 | `baseline-comparison.test.ts › otimizado supera first-fit` |
+| AC-05 | `baseline-comparison.test.ts › portfólio nunca pontua abaixo do first-fit` |
 | AC-06 | `performance.test.ts › p95 abaixo de 3s` |
 | AC-07 | `metamorphic.test.ts › MR-07 determinismo` |
 | AC-08 | `api/runs.test.ts › auditoria imutável` |
 | AC-09 | `api/overrides.test.ts › intervenção registrada` |
+| AC-10 | `invariants.test.ts › INV-09 alocação pinada preservada` |
+| AC-11 | `invariants.test.ts › INV-10 summary coerente com decidingFactor` |
+| AC-12 | `api/comparison.test.ts › mesmo conjunto de métricas nos dois runs` |
+| AC-13 | `api/metrics.test.ts › métricas excluem baseline` |
 
 Esta tabela é entregável. Mantê-la atualizada é responsabilidade de quem altera o motor.
 
@@ -192,6 +285,12 @@ Regras: falha em qualquer etapa reprova o build; `main` protegida exigindo o wor
 verde. O job de performance é `continue-on-error: false`, mas com 3 tentativas de retry
 para absorver ruído do runner compartilhado.
 
+O passo `test:unit` imprime, além do resultado, os **indicadores de qualidade** que não
+reprovam o build mas evidenciam degradação entre versões: taxa de conformidade de cada
+relação estatística (MR-01, MR-02, MR-04, MR-05, MR-06), delta médio de `J` contra o
+first-fit e distribuição de `winningStart`. São eles que respondem à pergunta "como sabemos
+que a nova versão não piorou?".
+
 ## 11. Riscos de qualidade específicos de sistemas com IA
 
 Mapeados a partir do CT-AI e endereçados pelo desenho acima:
@@ -199,7 +298,8 @@ Mapeados a partir do CT-AI e endereçados pelo desenho acima:
 | Risco | Endereçamento |
 |---|---|
 | Ausência de oráculo | níveis 1 e 2 (invariantes + metamórficos) |
-| Não determinismo | Artigo II + MR-07 |
+| Não determinismo | Artigo II + MR-07; parada por `maxIterations`, relógio injetado e constante nos testes (D-02) |
+| Heurística sem garantia de monotonicidade | assertivas estatísticas sobre corpus fixo, com taxa de conformidade publicada (D-04) — a limitação é medida, não escondida |
 | Viés de entrada / dependência de ordem | MR-03 |
 | Degradação silenciosa entre versões | nível 3 + `ENGINE_VERSION` na auditoria |
 | Opacidade da decisão | `explanation` obrigatória (AC-03) |

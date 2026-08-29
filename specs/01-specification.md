@@ -1,6 +1,6 @@
 # Especificação Funcional — SIGEC
 
-Versão: 1.0 · Escopo: protótipo funcional (MVP), 1 semana
+Versão: 1.1 · Escopo: protótipo funcional (MVP), 1 semana
 
 Este documento descreve **o que** o sistema faz. Decisões de implementação estão em
 `02-technical-plan.md`. Regras invioláveis estão em `00-constitution.md`.
@@ -16,6 +16,12 @@ não justificáveis.
 
 O sistema recebe salas, setores, equipes e restrições e produz uma proposta otimizada de
 distribuição, explicável, auditável e sujeita a revisão humana.
+
+**Escopo populacional.** As equipes cadastradas representam apenas a população que **disputa
+espaços compartilhados** — reuniões, treinamentos, laboratórios, projetos — algo em torno de
+3.000 pessoas. Os ~7.000 funcionários do prédio incluem posições fixas que não concorrem por
+essas salas. O `headcount` do setor é, portanto, **contexto exibido, nunca denominador** de
+qualquer métrica de alocação (ver RF-18).
 
 ## 2. Personas
 
@@ -46,10 +52,14 @@ Enxerga apenas o próprio setor.
 | `resources` | enum[] | `PROJECTOR`, `VIDEOCONF`, `WHITEBOARD`, `LAB_BENCH`, `HIGH_POWER`, `SOUND_SYSTEM` |
 | `accessible` | bool | acessibilidade física |
 | `available` | bool | fora de manutenção |
-| `reservedForSectorId` | string? | sala exclusiva de um setor |
+| `reservedForSectorId` | `string \| null` | sala reservada a **um** setor; `null` = disponível a todos |
+
+Cada sala oferece **dois slots por dia**: `(sala, MORNING)` e `(sala, AFTERNOON)`. O slot é a
+unidade de alocação do sistema.
 
 ### 3.2 Setor (`Sector`)
-`id`, `name`, `coordinatorName`, `headcount` (total de funcionários).
+`id`, `name`, `coordinatorName`, `headcount` (total de funcionários do setor — dado de
+contexto, ver §1).
 
 ### 3.3 Equipe (`Team`)
 | Campo | Tipo | Regra |
@@ -64,26 +74,39 @@ Enxerga apenas o próprio setor.
 | `preferredFloor` | int? | 1..9, preferência (soft) |
 | `priority` | int | 1 (mais alta) .. 5 (mais baixa) |
 
-`FULL_DAY` conflita com `MORNING`, `AFTERNOON` e `FULL_DAY`. `MORNING` e `AFTERNOON` não
-conflitam entre si.
+**Modelo de slot.** Um slot `(sala, turno)` recebe **no máximo uma equipe**. Uma equipe
+`MORNING` ocupa o slot da manhã; uma `AFTERNOON`, o da tarde; uma `FULL_DAY` ocupa **os dois
+slots** da sala.
+
+Segue-se que uma sala pode hospedar duas equipes por dia (uma de manhã, outra à tarde), mas
+nunca duas equipes ao mesmo tempo — nem quando a soma caberia na capacidade. Salas não são
+compartilhadas dentro de um turno.
 
 ### 3.4 Restrição (`Constraint`)
 Cada restrição tem `id`, `kind`, `severity` (`HARD` \| `SOFT`), `params` e `active`.
 
-| `kind` | Alvo | Semântica | Severidade padrão |
-|---|---|---|---|
-| `MIN_CAPACITY` | equipe | `room.capacity >= team.size` | HARD (implícita, sempre ativa) |
-| `NO_TIME_CONFLICT` | sala | turnos sobrepostos na mesma sala são proibidos | HARD (implícita, sempre ativa) |
-| `REQUIRE_RESOURCE` | equipe | sala contém todos os recursos exigidos | HARD |
-| `REQUIRE_ACCESSIBILITY` | equipe | `room.accessible === true` | HARD |
-| `ALLOWED_FLOORS` | equipe | `room.floor ∈ params.floors` | HARD ou SOFT |
-| `ROOM_RESERVED` | sala | apenas equipes de `reservedForSectorId` | HARD |
-| `SECTOR_SEPARATION` | par de setores | dois setores não compartilham o mesmo andar | HARD |
-| `TEAM_PROXIMITY` | par de equipes | mesmo andar, ou andares adjacentes | SOFT |
-| `MAX_OCCUPANCY_RATIO` | global | `team.size / room.capacity <= params.ratio` (evita superlotação de conforto) | SOFT |
+| `kind` | Alvo | Semântica | Severidade padrão | Avaliação |
+|---|---|---|---|---|
+| `MIN_CAPACITY` | equipe | `room.capacity >= team.size` | HARD (implícita, sempre ativa) | estática |
+| `NO_TIME_CONFLICT` | slot | **um slot, uma equipe** — `FULL_DAY` ocupa os dois slots da sala | HARD (implícita, sempre ativa) | dinâmica |
+| `REQUIRE_RESOURCE` | equipe | sala contém todos os recursos exigidos | HARD | estática |
+| `REQUIRE_ACCESSIBILITY` | equipe | `room.accessible === true` | HARD | estática |
+| `ALLOWED_FLOORS` | equipe | `room.floor ∈ params.floors` | HARD ou SOFT | estática |
+| `ROOM_RESERVED` | sala | apenas equipes de `reservedForSectorId` | HARD | estática |
+| `SECTOR_SEPARATION` | par de setores | dois setores não compartilham o mesmo andar | HARD | dinâmica |
+| `TEAM_PROXIMITY` | par de equipes | mesmo andar, ou andares adjacentes | SOFT | dinâmica |
+| `MAX_OCCUPANCY_RATIO` | global | `team.size / room.capacity <= params.ratio` (evita superlotação de conforto) | SOFT | estática |
+
+A disponibilidade da sala (`available`) é filtro estático implícito, sempre ativo.
 
 Restrições `HARD` filtram candidatas (Artigo III). Restrições `SOFT` entram na função
 objetivo como penalidade.
+
+**Estática × dinâmica.** Uma restrição *estática* depende apenas do par `(equipe, sala)` e
+pode ser pré-computada antes de qualquer decisão. Uma restrição *dinâmica* depende de onde as
+demais equipes já foram alocadas e só pode ser avaliada durante a construção. A distinção não
+é detalhe de implementação: ela determina o diagnóstico exibido ao usuário quando uma equipe
+fica sem sala (RF-12).
 
 ## 4. Requisitos funcionais
 
@@ -94,18 +117,22 @@ objetivo como penalidade.
 - **RF-03** O CS cadastra, edita e remove equipes do seu setor, e informa o headcount total.
 - **RF-04** O CS e o CG cadastram restrições dos tipos listados em 3.4, podendo ativá-las
   e desativá-las sem excluí-las.
-- **RF-05** O CG marca salas como disponibilizadas para um conjunto de setores
-  (`reservedForSectorId`), restringindo o espaço de busca.
+- **RF-05** O CG reserva uma sala a **um** setor (`reservedForSectorId`), restringindo o
+  espaço de busca. Uma sala tem no máximo um setor reservado; `null` significa disponível a
+  todos os setores. Reserva a múltiplos setores está fora de escopo (§7).
 
 ### Motor de alocação
 - **RF-06** O CG dispara **Gerar Alocação Otimizada**. O sistema retorna uma proposta
-  associando equipes a salas, respeitando todas as restrições rígidas ativas.
+  associando equipes a slots `(sala, turno)`, respeitando todas as restrições rígidas ativas.
+  A proposta é a melhor entre `K` construções independentes (ver `02-technical-plan.md` §5).
 - **RF-07** Cada linha da proposta exibe equipe, nº de pessoas, sala sugerida, capacidade,
   andar, turno e ocupação prevista (%).
 - **RF-08** O sistema calcula e exibe a pontuação global da solução (0–100) e cada métrica
   componente separadamente.
 - **RF-09** O sistema gera, sob demanda, uma alocação **baseline** (heurística ingênua
-  *first-fit* na ordem de cadastro) representando a situação atual manual.
+  *first-fit* na ordem de cadastro) representando a situação atual manual. O first-fit é
+  também uma das `K` construções do portfólio, o que garante que a solução otimizada nunca
+  pontue abaixo dele (AC-05).
 
 ### Explicabilidade
 - **RF-10** Ao selecionar uma recomendação, o usuário vê: capacidade da sala, tamanho da
@@ -117,7 +144,15 @@ objetivo como penalidade.
 
 ### Exceções
 - **RF-12** Equipes não alocadas aparecem em uma área dedicada com: equipe, setor, tamanho,
-  código do motivo, restrição não atendida, causa e encaminhamento sugerido.
+  código do motivo, restrição não atendida, causa e encaminhamento sugerido. A tela distingue
+  explicitamente os dois estados de infactibilidade:
+  - `INFEASIBLE_FROM_START` — nenhuma sala do prédio jamais serviu a esta equipe, por
+    restrição estática. O prédio não a comporta.
+  - `EXHAUSTED_DURING_CONSTRUCTION` — havia salas compatíveis, mas todas foram ocupadas ou
+    bloqueadas dinamicamente por outras equipes. A equipe perdeu a disputa por espaço.
+
+  A distinção importa porque os encaminhamentos são diferentes: o primeiro caso pede
+  mudança física ou divisão da equipe; o segundo, mudança de prioridade ou de restrição.
 - **RF-13** O encaminhamento é computado: o sistema reexecuta a análise de viabilidade
   daquela equipe removendo uma restrição por vez e informa qual relaxamento a tornaria
   alocável (ex.: "desativar a restrição de andar 7–9 liberaria 4 salas compatíveis"). Se
@@ -126,17 +161,32 @@ objetivo como penalidade.
 ### Intervenção humana
 - **RF-14** O CG aceita ou rejeita uma execução inteira.
 - **RF-15** O CG sobrescreve manualmente a sala de uma equipe. O sistema revalida em tempo
-  real e, se a nova sala violar restrição rígida, exibe alerta explícito exigindo
-  justificativa — mas permite concluir (Artigo VI).
+  real via `POST /api/allocations/validate` e, se a nova sala violar restrição rígida, exibe
+  alerta explícito exigindo justificativa — mas permite concluir (Artigo VI).
 - **RF-16** Toda sobrescrita gera registro com autor, horário, sala anterior, sala nova,
   justificativa e flag de violação.
-- **RF-17** O CG solicita nova otimização a partir do estado corrente, opcionalmente
-  fixando ("pinando") alocações que não devem mudar.
+- **RF-17** O CG solicita nova otimização a partir do **estado corrente** — as alocações
+  vigentes registradas em `CurrentAllocation`, acrescidas das sobrescritas aplicadas —,
+  opcionalmente fixando ("pinando") alocações que não devem mudar. Uma alocação pinada nunca
+  muda de sala em nenhuma das `K` construções (AC-10).
 
 ### Dashboard executivo
-- **RF-18** Cards com: ocupação total do prédio (%), assentos disponíveis, funcionários
-  alocados, equipes/funcionários não alocados, salas ocupadas vs. disponíveis, nº de
-  restrições rígidas violadas (esperado: 0), nº de restrições flexíveis não atendidas.
+- **RF-18** Cards com os rótulos e denominadores abaixo. As três medidas de ocupação são
+  distintas e não devem ser confundidas (definições em `02-technical-plan.md` §4):
+
+  | Card | Grandeza | Observação |
+  |---|---|---|
+  | Ocupação do prédio | `buildingOccupancy` | pessoas-slot ÷ (capacidade das salas disponíveis × 2 turnos) |
+  | Aproveitamento dos espaços em uso | `O` | pessoas ÷ capacidade, apenas nos slots ocupados |
+  | Assentos ociosos | `idleSeats` | capacidade não usada **dentro** dos slots ocupados |
+  | Pessoas alocadas | Σ `team.size` das equipes alocadas | denominador é Σ `team.size` de **todas** as equipes, nunca o `headcount` |
+  | Equipes / pessoas não alocadas | contagem e soma de `unallocated[]` | |
+  | Slots ocupados vs. disponíveis | contagem de slots | 2 slots por sala disponível |
+  | Restrições rígidas violadas | `hardViolationCount` | esperado: 0 |
+  | Restrições flexíveis não atendidas | `softViolations` | |
+
+  O `headcount` do setor aparece como contexto na tela de setores, e **não é denominador de
+  nenhum card** (§1).
 - **RF-19** Gráfico de ocupação por andar (1–9) e mapa simplificado dos andares.
 - **RF-20** Distribuição de salas por faixa de utilização.
 
@@ -163,9 +213,10 @@ objetivo como penalidade.
 
 - **RN-01** Uma equipe ocupa no máximo uma sala por execução. Divisão de equipe está fora
   de escopo (aparece apenas como *sugestão* em RF-13).
-- **RN-02** Uma sala pode receber equipes de turnos não conflitantes (manhã + tarde).
-- **RN-03** A ocupação de uma sala em um turno é a soma das pessoas das equipes daquele
-  turno e nunca excede a capacidade.
+- **RN-02** Uma sala pode receber até duas equipes por dia — uma no slot da manhã e outra no
+  da tarde —, desde que nenhuma delas seja `FULL_DAY`.
+- **RN-03** Um slot `(sala, turno)` recebe no máximo uma equipe. A ocupação do slot é o
+  tamanho dessa única equipe e nunca excede a capacidade da sala.
 - **RN-04** Prioridade 1 é atendida antes de prioridade 5 quando há disputa pela mesma sala.
 - **RN-05** Sala `available: false` nunca é candidata.
 - **RN-06** Sala com `reservedForSectorId` só aceita equipes daquele setor.
@@ -176,21 +227,27 @@ Cada critério é verificado por teste automatizado (rastreabilidade em `03-test
 
 | ID | Critério | Como é medido |
 |---|---|---|
-| **AC-01** | Nenhuma sala recebe, em um mesmo turno, mais pessoas que sua capacidade. | Invariante sobre 200 cenários gerados |
+| **AC-01** | Nenhum slot recebe mais pessoas que a capacidade da sala. | Invariante sobre 200 cenários gerados |
 | **AC-02** | Nenhuma restrição rígida ativa é violada em nenhuma saída do motor. | Invariante sobre 200 cenários gerados |
 | **AC-03** | 100% das alocações produzidas possuem `explanation` completa, com pelo menos uma alternativa avaliada registrada. | Validação de schema em todo resultado |
 | **AC-04** | 100% das equipes não alocadas possuem código de motivo e encaminhamento sugerido não vazio. | Invariante sobre cenários infactíveis |
-| **AC-05** | A solução otimizada apresenta ocupação média ≥ à do baseline *first-fit* em pelo menos 90% de 50 cenários gerados, e nunca aloca menos equipes que o baseline. | Teste comparativo estatístico |
+| **AC-05** | `J(otimizada) ≥ J(first-fit)` em **100%** dos 50 cenários gerados — garantido por construção, já que o first-fit é uma das `K` candidatas do portfólio. Adicionalmente, `O` e `teamsAllocated` da otimizada são ≥ aos do first-fit em ≥ 90% dos cenários, com desvio máximo de 1 equipe nos casos restantes. | Teste comparativo estatístico |
 | **AC-06** | O p95 do tempo de geração é < 3.000 ms para 100 equipes e 120 salas. | Benchmark determinístico no CI |
 | **AC-07** | Mesma entrada, mesmos parâmetros e mesma seed produzem resultado idêntico (hash igual) em 10 execuções consecutivas. | Teste de determinismo |
 | **AC-08** | 100% das execuções geram registro de auditoria com versão do motor, autor, parâmetros e hash de entrada; nenhum registro é alterável após criação. | Teste de integração da API |
 | **AC-09** | Toda sobrescrita manual gera registro com valor anterior, valor novo, autor e justificativa. | Teste de integração da API |
+| **AC-10** | Uma alocação pinada nunca muda de sala: em toda execução com `pinnedAllocations`, cada par pinado aparece intacto em `allocations`. | Invariante sobre cenários gerados |
+| **AC-11** | 100% das alocações têm `summary` não vazio e coerente com `decidingFactor` — o fator citado na frase é o termo que efetivamente decidiu a escolha. | Invariante sobre cenários gerados |
+| **AC-12** | A comparação devolve exatamente o mesmo conjunto de métricas para os dois runs, sem campo ausente ou nulo em um lado só. | Teste de integração da API |
+| **AC-13** | As métricas de observabilidade (RF-25, RF-26) excluem runs de baseline. | Teste de integração da API |
 
 ## 7. Fora de escopo
 
 Autenticação e autorização reais; multi-prédio; reservas recorrentes de calendário;
 integração com sistemas corporativos; divisão automática de equipes; mobile nativo;
-internacionalização; modelo de machine learning treinado.
+internacionalização; modelo de machine learning treinado; sala reservada a mais de um setor;
+compartilhamento de sala por duas equipes no mesmo turno (§3.3); busca local sobre a solução
+construída (ver `05-decisoes-arquiteturais.md`, D-03).
 
 ## 8. Cenário de demonstração
 
@@ -204,6 +261,8 @@ internacionalização; modelo de machine learning treinado.
    descartadas.
 7. Dashboard reflete os novos indicadores; tela de comparação mostra antes × depois.
 8. CG abre a aba de exceções: a Equipe Delta (92 pessoas) não foi alocada — maior sala tem
-   80 lugares — com encaminhamento sugerido.
+   80 lugares — marcada como `INFEASIBLE_FROM_START`, com encaminhamento sugerido. Ao lado
+   dela, equipes marcadas como `EXHAUSTED_DURING_CONSTRUCTION` evidenciam a diferença entre
+   "o prédio não comporta" e "perdeu a disputa por espaço".
 9. CG sobrescreve manualmente uma alocação e a intervenção aparece na auditoria.
 10. Equipe demonstra a suíte de testes e o pipeline de CI.
